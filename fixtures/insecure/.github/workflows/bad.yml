@@ -27,3 +27,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo scanning
+
+  # Named like a real gate job, so the allowlist checks every step. Each of
+  # these three passes a denylist that looks for `|| true` and
+  # continue-on-error, and each lets the job go green without the gate.
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      # `||` at the end of one line, `true` on the next.
+      - run: |
+          ./scan.sh ||
+          true
+      # Errors switched off, then a command that always succeeds last.
+      - run: set +e; ./scan.sh; echo done
+      # The gate step itself, skipped. A skipped step reports success.
+      - if: ${{ false }}
+        run: python -m pytest -q

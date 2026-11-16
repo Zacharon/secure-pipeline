@@ -12,13 +12,14 @@ import yaml
 from conftest import REPO_ROOT
 
 from gate.ruleset import (
-    GATE_PATHS,
     RulesetError,
     check_code_owner_ruleset,
     check_codeowners_file,
     check_ruleset,
-    codeowners_patterns,
-    owned,
+    effective_owners,
+    parse_codeowners,
+    pattern_regex,
+    repository_files,
     find_ruleset_problems,
     job_check_names,
     required_contexts,
@@ -26,6 +27,7 @@ from gate.ruleset import (
     workflow_check_names,
 )
 from gate.scanners import check_workflow_jobs, check_workflow_text
+from gate.workflow_guard import check_workflow_contract
 
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security-gate.yml"
 RULESET = REPO_ROOT / ".github" / "rulesets" / "main.json"
@@ -280,36 +282,174 @@ def test_missing_code_owner_ruleset_is_a_finding(tmp_path):
     assert "ruleset-unknown-file" in rule_ids(find_ruleset_problems(tmp_path)[1])
 
 
-def test_every_file_the_gate_reads_has_a_code_owner():
-    patterns = codeowners_patterns(CODEOWNERS)
-    assert [path for path in GATE_PATHS if not owned(path, patterns)] == []
-    assert all((REPO_ROOT / path).is_file() for path in GATE_PATHS), "GATE_PATHS names a file that does not exist"
+TRACKED = repository_files(REPO_ROOT)
 
 
-def test_missing_or_partial_codeowners_is_a_finding():
-    assert check_codeowners_file(CODEOWNERS) == []
-    assert rule_ids(check_codeowners_file(None)) == ["codeowners-missing"]
-    without_gate = "\n".join(line for line in CODEOWNERS.splitlines() if not line.startswith("/gate/"))
-    assert rule_ids(check_codeowners_file(without_gate)) == ["codeowners-gap"]
+def test_every_tracked_gate_file_has_a_code_owner():
+    gate_files = [path for path in TRACKED if check_codeowners_file(CODEOWNERS, [path]) == [] and path]
+    assert check_codeowners_file(CODEOWNERS, TRACKED) == []
+    assert len([p for p in TRACKED if p.startswith(("gate/", "tests/", ".github/"))]) > 10  # the whole tree, not a sample
+    assert gate_files
 
 
-def test_codeowners_matching():
-    patterns = ["/gate/", "/requirements*", "/scripts/install_scanners.py", "*.toml"]
-    assert owned("gate/engine.py", patterns) and owned("gate/sub/x.py", patterns)
-    assert owned("requirements-dev.txt", patterns) and owned("scripts/install_scanners.py", patterns)
-    assert owned("deep/dir/policy.toml", patterns)
-    assert not owned("app/gate/x.py", patterns) and not owned("gateway/x.py", patterns)
-    assert not owned("scripts/readme_tables.py", patterns) and not owned("docs/requirements.md", patterns)
-    assert codeowners_patterns("# comment\n/gate/ @owner\n/unowned\n\n") == ["/gate/"]
+def test_missing_codeowners_is_a_finding():
+    assert rule_ids(check_codeowners_file(None, TRACKED)) == ["codeowners-missing"]
 
 
-def test_gate_changes_lists_only_owned_files():
+def test_ownerless_line_after_an_owned_one_clears_ownership():
+    """Reviewer probe 1: `/gate/engine.py` with no owner, after `/gate/ @owner`, leaves engine.py unowned."""
+    text = CODEOWNERS + "/gate/engine.py\n"
+    found = check_codeowners_file(text, TRACKED)
+    assert rule_ids(found) == ["codeowners-gap"]
+    assert [f.title.split(" ")[0] for f in found] == ["gate/engine.py"]
+
+
+def test_invalid_owner_text_is_skipped_like_github_does():
+    """Reviewer probe 2: an owner without @ is invalid; GitHub skips the line, so its files are unowned."""
+    text = CODEOWNERS.replace("/gate/               @Zacharon", "/gate/               Zacharon")
+    found = check_codeowners_file(text, TRACKED)
+    assert "codeowners-invalid-line" in rule_ids(found)
+    assert any(f.rule_id == "codeowners-gap" and f.title.startswith("gate/") for f in found)
+
+
+def test_every_file_is_checked_not_a_sample():
+    """Reviewer probe 3: owning only engine.py and scanners.py used to pass; every other gate/ file is now a gap."""
+    text = CODEOWNERS.replace("/gate/               @Zacharon", "/gate/engine.py @Zacharon\n/gate/scanners.py @Zacharon")
+    gaps = {f.title.split(" ")[0] for f in check_codeowners_file(text, TRACKED) if f.rule_id == "codeowners-gap"}
+    assert "gate/model.py" in gaps and "gate/policy.py" in gaps
+    assert "gate/engine.py" not in gaps and "gate/scanners.py" not in gaps
+
+
+@pytest.mark.parametrize(
+    "pattern, path, matches",
+    [
+        ("/gate/", "gate/engine.py", True),
+        ("/gate/", "gate/sub/x.py", True),
+        ("/gate/", "app/gate/x.py", False),
+        ("/gate/", "gateway/x.py", False),
+        ("/requirements*", "requirements-dev.txt", True),
+        ("/requirements*", "docs/requirements.md", False),
+        ("docs/*", "docs/a.md", True),
+        ("docs/*", "docs/a/b.md", False),
+        ("apps/", "deep/apps/x.py", True),
+        ("**/logs", "a/b/logs/c.txt", True),
+        ("*.toml", "deep/policy.toml", True),
+    ],
+)
+def test_codeowners_pattern_matching(pattern, path, matches):
+    assert bool(pattern_regex(pattern).match(path)) is matches
+
+
+def test_codeowners_last_match_wins_and_owner_syntax():
+    rules, invalid = parse_codeowners(
+        "# c\n* @a\n/x/ @b\n/x/y @org/team 113211893+Zacharon@users.noreply.github.com\n/x/z\n/v/ owner\n!/n @a\n[ab] @a\n"
+    )
+    assert effective_owners("x/q", rules) == ("@b",)
+    assert effective_owners("x/y", rules) == ("@org/team", "113211893+Zacharon@users.noreply.github.com")
+    assert effective_owners("x/z", rules) == ()
+    assert effective_owners("other", rules) == ("@a",)
+    assert [number for number, _ in invalid] == [6, 7, 8]
+
+
+def test_gate_changes_lists_only_gate_files():
     import gate_changes
 
     changed = ["app/server.py", "gate/engine.py", "security/policy.toml", "README.md", ".github/workflows/security-gate.yml"]
-    assert gate_changes.gate_files(changed, CODEOWNERS) == [".github/workflows/security-gate.yml", "gate/engine.py", "security/policy.toml"]
+    assert gate_changes.gate_files(changed) == [".github/workflows/security-gate.yml", "gate/engine.py", "security/policy.toml"]
     assert "edits the gate itself" in gate_changes.summary("origin/main", ["gate/engine.py"])
     assert "none of the gate" in gate_changes.summary("origin/main", [])
+
+
+# --- branch conditions (round-3 review) ------------------------------------------
+
+
+@pytest.mark.parametrize("which", ["main", "owners"])
+def test_ruleset_exclude_list_must_be_empty(ruleset, owner_ruleset, which):
+    """Before: adding refs/heads/main to exclude produced no finding."""
+    data = ruleset if which == "main" else owner_ruleset
+    data["conditions"]["ref_name"]["exclude"] = ["refs/heads/main"]
+    found = checked(data) if which == "main" else owner_checked(data)
+    assert found == ["ruleset-branch-excluded"]
+
+
+@pytest.mark.parametrize("which", ["main", "owners"])
+def test_ruleset_include_must_cover_the_default_branch(ruleset, owner_ruleset, which):
+    data = ruleset if which == "main" else owner_ruleset
+    data["conditions"]["ref_name"]["include"] = ["refs/heads/release/*"]
+    found = checked(data) if which == "main" else owner_checked(data)
+    assert found == ["ruleset-not-enforced"]
+    data["conditions"]["ref_name"]["include"] = ["~ALL"]
+    assert (checked(data) if which == "main" else owner_checked(data)) == []
+
+
+def test_two_jobs_producing_the_same_check_name_is_an_error(tmp_path):
+    folder = tmp_path / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    shutil.copy(WORKFLOW, folder / "security-gate.yml")
+    (folder / "fake.yml").write_text("on: push\njobs:\n  x:\n    name: tests\n    runs-on: ubuntu-latest\n    steps: []\n", encoding="utf-8")
+    with pytest.raises(RulesetError, match="produced twice"):
+        workflow_check_names(tmp_path)
+
+
+# --- workflow allowlist (round-3 review) ------------------------------------------
+
+WORKFLOW_TEXT = WORKFLOW.read_text(encoding="utf-8")
+GATE_STEP = '        run: python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary\n'
+
+
+def contract(text):
+    return rule_ids(check_workflow_contract("security-gate.yml", text))
+
+
+def test_real_workflow_matches_the_allowlist():
+    assert check_workflow_contract("security-gate.yml", WORKFLOW_TEXT) == []
+
+
+@pytest.mark.parametrize(
+    "replacement, rule",
+    [
+        # reviewer case 1: `||` at the end of a line, `true` on the next
+        (
+            '        run: |\n          python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary ||\n          true\n',
+            "workflow-step-not-allowed",
+        ),
+        # reviewer case 2: errors switched off, a harmless command last
+        (
+            '        run: set +e; python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary; echo done\n',
+            "workflow-step-not-allowed",
+        ),
+        # reviewer case 3: the gate step skipped
+        ("        if: ${{ false }}\n" + GATE_STEP, "workflow-conditional-step"),
+        ("        shell: bash {0} || true\n" + GATE_STEP, "workflow-key-not-allowed"),
+        ("        working-directory: docs\n" + GATE_STEP, "workflow-key-not-allowed"),
+        ("        env:\n          TRIVY_SEVERITY: CRITICAL\n" + GATE_STEP, "workflow-env-not-allowed"),
+    ],
+    ids=["or-then-true", "set-plus-e", "if-false", "shell", "working-directory", "step-env"],
+)
+def test_weakened_gate_step_is_a_finding(replacement, rule):
+    assert GATE_STEP in WORKFLOW_TEXT
+    text = WORKFLOW_TEXT.replace(GATE_STEP, replacement, 1)
+    assert rule in contract(text)
+    if rule == "workflow-step-not-allowed":
+        assert "workflow-no-gate-step" in contract(text)  # the job no longer runs the expected gate step
+
+
+@pytest.mark.parametrize(
+    "old, new, rule",
+    [
+        ("      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.11\"\n      - name: Install Python dependencies (hash-checked)\n        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt\n      - name: Install the pinned scanner (SHA-256 verified)\n        if: matrix.tool != ''",
+         "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.11\"\n      - name: Install Python dependencies (hash-checked)\n        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt\n      - name: Install the pinned scanner (SHA-256 verified)\n        if: false",
+         "workflow-conditional-step"),
+        ("          persist-credentials: false\n          fetch-depth: 0", "          persist-credentials: false\n          fetch-depth: 0\n          ref: some-other-branch", "workflow-input-not-allowed"),
+        ("    runs-on: ubuntu-latest\n    timeout-minutes: 15", "    runs-on: ubuntu-latest\n    continue-on-error: true\n    timeout-minutes: 15", "workflow-key-not-allowed"),
+        ("permissions:\n  contents: read\n\nconcurrency", "permissions:\n  contents: read\n\ndefaults:\n  run:\n    shell: bash {0} || true\n\nconcurrency", "workflow-key-not-allowed"),
+        ("uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "uses: someone/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "workflow-action-not-allowed"),
+    ],
+    ids=["setup-step-if", "checkout-ref", "job-continue-on-error", "workflow-defaults", "unknown-action"],
+)
+def test_weakened_setup_is_a_finding(old, new, rule):
+    assert old in WORKFLOW_TEXT, old[:60]
+    assert rule in contract(WORKFLOW_TEXT.replace(old, new, 1))
 
 
 def test_gate_changes_runs_on_a_pull_request_policy_job_only(workflow):

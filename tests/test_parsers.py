@@ -24,9 +24,14 @@ from gate.scanners import (
 )
 
 GITLEAKS = [{"RuleID": "generic-api-key", "Description": "Detected a Generic API Key.", "File": "a\\settings.py", "StartLine": 8, "Secret": "REDACTED", "Commit": ""}]
+METRIC = {
+    "loc": 12, "nosec": 0, "skipped_tests": 0,
+    "SEVERITY.HIGH": 1, "SEVERITY.MEDIUM": 0, "SEVERITY.LOW": 0, "SEVERITY.UNDEFINED": 0,
+    "CONFIDENCE.HIGH": 1, "CONFIDENCE.MEDIUM": 0, "CONFIDENCE.LOW": 0, "CONFIDENCE.UNDEFINED": 0,
+}  # fmt: skip
 BANDIT = {
     "errors": [],
-    "metrics": {"_totals": {}, ".\\app.py": {}},
+    "metrics": {"_totals": dict(METRIC), ".\\app.py": dict(METRIC)},
     "results": [{"test_id": "B602", "issue_text": " shell=True ", "issue_severity": "HIGH", "issue_confidence": "HIGH", "filename": ".\\app.py", "line_number": 13}],
 }
 TRIVY_VULN = {
@@ -132,12 +137,26 @@ def test_malformed_gitleaks_report_is_an_error(data):
         lambda d: d["results"][0].update(test_id="nosec"),
         lambda d: d["results"][0].update(line_number=None),
         lambda d: d["errors"].append({"filename": "./bad.py", "reason": "syntax error"}),
+        lambda d: d["metrics"].update({"_totals": None}),
+        lambda d: d["metrics"][".\\app.py"].pop("loc"),
+        lambda d: d["metrics"][".\\app.py"].update({"SEVERITY.HIGH": "1"}),
+        lambda d: d["metrics"][".\\app.py"].update({"nosec": True}),
+        lambda d: d["metrics"][".\\app.py"].update({"loc": -1}),
     ],
-    ids=["no-results", "no-metrics", "no-totals", "critical", "undefined", "no-severity", "no-confidence", "bad-id", "no-line", "parse-error"],
+    ids=[
+        "no-results", "no-metrics", "no-totals", "critical", "undefined", "no-severity", "no-confidence",
+        "bad-id", "no-line", "parse-error", "totals-null", "no-loc", "count-as-text", "count-as-bool", "negative",
+    ],
 )
 def test_malformed_bandit_report_is_an_error(change):
     with pytest.raises(ScanError):
         parse_bandit(broken(BANDIT, change))
+
+
+def test_reviewer_bandit_metrics_payload_is_an_error():
+    """Round-3 review: this exact report used to pass."""
+    with pytest.raises(ScanError, match="metrics"):
+        parse_bandit({"errors": [], "metrics": {"_totals": None, "./app.py": None}, "results": []})
 
 
 @pytest.mark.parametrize(

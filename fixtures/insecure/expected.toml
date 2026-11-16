@@ -12,6 +12,7 @@ must_flag = [
   "suppression-file",
   "ruleset-unknown-check",
   "ruleset-missing-rule",
+  "inline-ignore",
 ]
 
 [workflow]
@@ -23,6 +24,10 @@ must_flag = [
   "continue-on-error",
   "error-swallowed",
   "job-level-if",
+  "workflow-job-not-allowed",
+  "workflow-step-not-allowed",
+  "workflow-conditional-step",
+  "workflow-trigger-not-allowed",
 ]
 
 [secrets]

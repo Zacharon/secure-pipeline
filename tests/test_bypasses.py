@@ -120,7 +120,7 @@ def completed(code: int, stdout: str = "", stderr: str = "") -> subprocess.Compl
 
 @pytest.fixture()
 def stub_scanners(monkeypatch):
-    monkeypatch.setattr(scanners, "require_tool", lambda name: (name, "0.0.0"))
+    monkeypatch.setattr(scanners, "require_tool", lambda name, untrusted=None: (name, "0.0.0"))
 
 
 def test_bandit_nonzero_exit_with_valid_json_is_an_error(tmp_path, monkeypatch, policy):
@@ -207,3 +207,147 @@ def test_policy_names_no_scanner_config_as_allowed():
     tracked = subprocess.run([shutil.which("git") or "git", "ls-files"], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.split()
     hits = [path for path in tracked if Path(path).name in names]
     assert hits and all(path.startswith("fixtures/insecure/") for path in hits), hits
+
+
+# --- round 3: code and settings from the scanned tree ---------------------------
+
+CLEAN_BANDIT = 'import json\nprint(json.dumps({"errors": [], "metrics": {"_totals": {}}, "results": []}))\n'
+
+
+@pytest.mark.scanners
+def test_planted_bandit_module_is_not_imported(tmp_path, scanners):
+    """Before: a root bandit.py printing a clean report made sast and policy PASS while app.py had B602."""
+    (tmp_path / "app.py").write_text(SHELL_CALL, encoding="utf-8")
+    (tmp_path / "bandit.py").write_text(CLEAN_BANDIT, encoding="utf-8")
+    status, rules, _ = stage(tmp_path, "sast")
+    assert status == "FAIL" and "B602" in rules
+
+
+def test_bandit_runs_isolated(tmp_path, monkeypatch, policy):
+    seen = {}
+
+    def run(command, cwd, timeout=1500, env=None):
+        seen["command"] = command
+        return completed(2, "", "stop")
+
+    monkeypatch.setattr(scanners, "run", run)
+    with pytest.raises(ScanError):
+        scanners.scan_sast(tmp_path, policy)
+    assert seen["command"][1:4] == ["-I", "-m", "bandit"]
+
+
+def test_scanner_binary_inside_the_scanned_tree_is_refused(tmp_path, monkeypatch):
+    from gate import tools
+
+    fake = tmp_path / "trivy.exe"
+    fake.write_bytes(b"not trivy")
+    monkeypatch.setenv("TRIVY_BIN", str(fake))
+    with pytest.raises(tools.ToolError, match="inside the scanned tree"):
+        tools.find_candidates("trivy", untrusted=tmp_path)
+
+
+def test_program_lookup_ignores_the_current_directory(tmp_path, monkeypatch):
+    """Before: shutil.which on Windows found .\git.exe in the current directory (the scanned tree)."""
+    from gate import tools
+
+    (tmp_path / "git.exe").write_bytes(b"x")
+    (tmp_path / "git").write_bytes(b"x")
+    monkeypatch.chdir(tmp_path)
+    assert tools.which("git", ["", ".", "relative/dir"]) is None
+    assert tools.which("git", [str(tmp_path)]) is not None  # an absolute entry is still searched
+
+
+# --- round 3: Trivy inline ignore comments ----------------------------------------
+
+PREFIX = "trivy" + ":"  # split so this file is not itself an inline ignore
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "# " + PREFIX + "ignore:DS-0005",  # each of these was observed to make Trivy 0.76.2 drop DS-0005
+        "#" + PREFIX + "ignore:AVD-DS-0005",
+        "# " + PREFIX + "exp:2099-01-01:ignore:DS-0005",
+        "# tfsec" + ":ignore:DS-0005",
+        "# x " + PREFIX + "ignore:DS-0005",
+        "# " + PREFIX + "ignore:ds-0005",
+        "/* " + PREFIX + "ignore:DS-0005[foo=bar] */",
+        "# TRIVY" + ":ignore:DS-0005",  # Trivy ignores these two; flagged anyway, the check is looser on purpose
+        "#\t" + PREFIX + "ignore:DS-0005",
+    ],
+)
+def test_inline_ignore_is_recognised(line):
+    from gate.exceptions import inline_ignore_rule
+
+    assert any(inline_ignore_rule(word) for word in line.replace("\t", " ").split())
+
+
+@pytest.mark.parametrize("line", ["# see the trivy docs", "# " + PREFIX + "ignore:", "url = 'https://trivy.dev'", "# " + PREFIX + "exp:2099-01-01"])
+def test_text_that_is_not_an_inline_ignore(line):
+    from gate.exceptions import inline_ignore_rule
+
+    assert not any(inline_ignore_rule(word) for word in line.split())
+
+
+def test_inline_ignore_anywhere_in_the_tree_is_a_policy_finding(tmp_path):
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / "Dockerfile").write_text("FROM alpine:3.20\n# " + PREFIX + "ignore:DS-0005\nADD . /srv\n", encoding="utf-8")
+    status, rules, _ = stage(tmp_path, "policy")
+    assert status == "FAIL" and rules == {"inline-ignore"}
+
+
+@pytest.mark.scanners
+def test_fixture_inline_ignore_is_caught_by_the_control(scanners):
+    row = next(r for r in run_control(FIXTURE, ("policy",))["stages"] if r["stage"] == "policy")
+    assert row["control"] == "CAUGHT" and "inline-ignore" in row["flagged"]
+
+
+@pytest.mark.scanners
+def test_unparseable_dockerfile_is_an_error_not_a_pass(tmp_path, scanners):
+    """Trivy logs a parse error, exits 0 and reports nothing for the file. Another Dockerfile must not cover for it."""
+    (tmp_path / "Dockerfile").write_text("// not a Dockerfile instruction\nFROM alpine:3.20\nUSER 1000\n", encoding="utf-8")
+    (tmp_path / "ok").mkdir()
+    (tmp_path / "ok" / "Dockerfile").write_text("FROM alpine:3.20\nUSER 1000\nHEALTHCHECK CMD true\n", encoding="utf-8")
+    status, _, detail = stage(tmp_path, "iac")
+    assert status == "ERROR" and "did not scan Dockerfile" in detail
+
+
+# --- round 3: settings from the environment ---------------------------------------
+
+DANGEROUS_ENV = {
+    "TRIVY_SEVERITY": "CRITICAL",
+    "TRIVY_IGNORE_UNFIXED": "true",
+    "TRIVY_SKIP_DIRS": ".",
+    "TRIVY_IGNORE_POLICY": "allow-all.rego",
+    "TRIVY_DB_REPOSITORY": "ghcr.io/attacker/db",
+    "GITLEAKS_CONFIG": "allow-all.toml",
+    "GIT_DIR": "elsewhere",
+    "PYTHONPATH": "elsewhere",
+}
+
+
+def test_scanner_environment_is_an_allowlist(monkeypatch):
+    from gate.tools import scanner_env
+
+    for key, value in DANGEROUS_ENV.items():
+        monkeypatch.setenv(key, value)
+    env = scanner_env()
+    assert not set(DANGEROUS_ENV) & set(env)
+    assert "PATH" in {key.upper() for key in env}
+
+
+def test_trivy_severity_and_unfixed_are_passed_as_flags():
+    flags = scanners.TRIVY_COMMON
+    assert flags[flags.index("--severity") + 1] == "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+    assert "--ignore-unfixed=false" in scanners.TRIVY_VULN
+
+
+@pytest.mark.scanners
+def test_dangerous_environment_variables_have_no_effect(monkeypatch, scanners):
+    """Before: TRIVY_SEVERITY=CRITICAL turned the control's sca and iac stages to MISSED."""
+    monkeypatch.setenv("TRIVY_SEVERITY", "CRITICAL")
+    monkeypatch.setenv("TRIVY_IGNORE_UNFIXED", "true")
+    monkeypatch.setenv("GITLEAKS_CONFIG", str(FIXTURE / "missing.toml"))
+    monkeypatch.setenv("PYTHONPATH", str(FIXTURE))  # holds the fake bandit.py
+    result = run_control(FIXTURE, ("secrets", "sast", "sca", "iac"))
+    assert {row["stage"]: row["control"] for row in result["stages"]} == {s: "CAUGHT" for s in ("secrets", "sast", "sca", "iac")}
