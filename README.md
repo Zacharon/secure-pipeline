@@ -117,6 +117,22 @@ finding, because those files carry no reason and never expire. The policy
 allows none of them; the ones inside `fixtures/insecure/` are there to be
 caught.
 
+Trivy also honours inline ignore comments (a `trivy` or `tfsec` prefix
+followed by an `ignore` key and a check id) and drops those findings before
+the gate sees them. The pinned Trivy has no switch to turn that off, so the
+`policy` stage reports every such comment anywhere in the tree. The check
+mirrors Trivy's own parser and is looser than it (any case, any whitespace),
+so a comment Trivy would honour cannot slip past it.
+
+Nothing from the scanned tree runs, and nothing in the environment changes
+what is checked. Bandit runs as `python -I`, so a `bandit.py` in the tree is
+not imported in its place. Scanner binaries are found on absolute `PATH`
+entries only, never the current directory, and one inside the scanned tree is
+refused. Every scanner gets an environment built from an allowlist (`PATH`,
+home and temp directories, proxies and certificates, `TRIVY_CACHE_DIR`), so
+`TRIVY_SEVERITY`, `TRIVY_IGNORE_UNFIXED`, `GITLEAKS_CONFIG` or `GIT_DIR`
+cannot narrow a scan; severity and unfixed handling are passed as flags too.
+
 Directories the scanners skip (`.venv`, `out` and the others in the policy)
 cannot hide committed files either: the `policy` stage fails if git tracks a
 file under one of them, and a finding in such a file is kept.
@@ -141,8 +157,8 @@ Result of the last local run, generated from `reports/gate.json` and
 <!-- BEGIN GENERATED: results -->
 | Stage | Tool | This repository | `fixtures/insecure` | Finding ids that failed the gate in the fixture |
 |---|---|---|---|---|
-| `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `codeowners-missing`, `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-no-code-owner-review`, `ruleset-unknown-check`, `suppression-file` |
-| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action` |
+| `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `codeowners-missing`, `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `inline-ignore`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-no-code-owner-review`, `ruleset-unknown-check`, `suppression-file` |
+| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `actionlint-if-cond`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action`, `workflow-conditional-step`, `workflow-job-not-allowed`, `workflow-step-not-allowed`, `workflow-trigger-not-allowed` |
 | `secrets` | gitleaks 8.30.1 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `generic-api-key` |
 | `sast` | bandit 1.9.4 | PASS (0 failing, 9 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
 | `sca` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `CVE-2024-49768`, `CVE-2024-49769` |
@@ -197,7 +213,9 @@ It does not mean the code is secure.
 Every scanner's exit code is checked against what that scanner documents, and
 every report is checked for the fields and values the gate relies on. A
 scanner that crashed, exited oddly, or wrote a report of the wrong shape makes
-the stage an ERROR, never a PASS. So does a severity the policy does not know.
+the stage an ERROR, never a PASS. So does a severity the policy does not know,
+and so does a Dockerfile or requirements file the scanner silently skipped
+(Trivy logs a parse error, exits 0 and leaves the file out).
 
 If the `secrets` stage finds a real secret, removing it is the second step.
 First rotate it with whoever issued it: it is already in the pushed history.
@@ -211,8 +229,14 @@ Docker is not installed on the machine this was built on, so the image has
 never been built and `gate / image` has never run against it. Trivy can pull
 an image straight from a registry, so the gate was run against the two base
 images named in the `FROM` lines. That is the base image only, not the image
-the Dockerfile builds. Generated from `reports/base-image.json` and
-`reports/base-image-fixture.json`:
+the Dockerfile builds.
+
+How this table was produced: `python demo.py --base-images`, which runs
+`python -m gate run --stage image --image <FROM image>` for each Dockerfile.
+Trivy pulled the unbuilt images from Docker Hub (no Docker involved) and
+scanned them with the vulnerability database cached on 2026-11-16. It was
+generated from `reports/base-image.json` and `reports/base-image-fixture.json`
+on that date; rerunning it on another day gives that day's database.
 
 <!-- BEGIN GENERATED: base-images -->
 | Dockerfile | Base image (FROM line) | Image stage on the base image alone |
@@ -384,7 +408,10 @@ python -m pytest -q
 platform, install the three pinned versions yourself and put them on `PATH`,
 or point `TRIVY_BIN`, `GITLEAKS_BIN` and `ACTIONLINT_BIN` at them. The first
 Trivy scan downloads its vulnerability database; set `TRIVY_CACHE_DIR` to
-reuse one you already have.
+reuse one you already have, and `GATE_TRIVY_SKIP_DB_UPDATE=1` to scan with it
+as it is (for example offline). That is the gate's own switch, not Trivy's,
+and every report that used it says so. Other `TRIVY_*` variables are not
+passed to Trivy.
 
 Other entry points, each with `--json`:
 
@@ -441,9 +468,19 @@ nothing to scan is an error, not a pass.
   because nothing has been pushed.
 - The scanner binaries are not updated by Dependabot. They are bumped by hand
   in `security/tools.toml`.
-- The workflow pin check, the check-name expansion and the CODEOWNERS
-  matcher are small and line-based or shape-based. They cover this
-  repository's files; they are not general tools.
+- The workflow guard reads workflow text. It holds every job to an
+  allowlist (exact gate command, exact setup commands, pinned actions with
+  listed inputs, no `shell`, `defaults`, `continue-on-error` or conditional
+  gate step), but it cannot see what a command does at run time. Its real
+  backstop is code-owner review of `.github/`, and of `gate/`, where the
+  allowlist itself lives.
+- The CODEOWNERS matcher implements the gitignore subset GitHub documents,
+  with last-match-wins and ownerless lines. GitHub remains the authority:
+  after publishing, `gh api repos/OWNER/REPO/codeowners/errors` shows what it
+  rejected.
+- The workflow pin check and the check-name expansion are small and
+  line-based or shape-based. They cover this repository's files; they are not
+  general tools.
 - This is a demonstration of a merge gate. It is not a compliance control and
   makes no compliance claim.
 

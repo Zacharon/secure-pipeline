@@ -28,7 +28,7 @@
         "gating": 0,
         "reported_only": 0,
         "excepted": 0,
-        "path_excluded": 2
+        "path_excluded": 3
       },
       "findings": []
     },
@@ -71,7 +71,7 @@
       "status": "PASS",
       "detail": "no finding fails the build",
       "inputs": [
-        "31 Python files",
+        "33 Python files",
         "rule(s) B101 skipped by policy"
       ],
       "counts": {
@@ -98,26 +98,6 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "gate/tools.py",
-          "line": 14,
-          "disposition": "below-threshold"
-        },
-        {
-          "stage": "sast",
-          "rule_id": "B603",
-          "title": "subprocess call - check for execution of untrusted input.",
-          "severity": "LOW",
-          "confidence": "HIGH",
-          "path": "gate/tools.py",
-          "line": 58,
-          "disposition": "below-threshold"
-        },
-        {
-          "stage": "sast",
-          "rule_id": "B404",
-          "title": "Consider possible security implications associated with the subprocess module.",
-          "severity": "LOW",
-          "confidence": "HIGH",
-          "path": "scripts/gate_changes.py",
           "line": 24,
           "disposition": "below-threshold"
         },
@@ -127,8 +107,28 @@
           "title": "subprocess call - check for execution of untrusted input.",
           "severity": "LOW",
           "confidence": "HIGH",
+          "path": "gate/tools.py",
+          "line": 122,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B404",
+          "title": "Consider possible security implications associated with the subprocess module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
           "path": "scripts/gate_changes.py",
-          "line": 43,
+          "line": 23,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B603",
+          "title": "subprocess call - check for execution of untrusted input.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "scripts/gate_changes.py",
+          "line": 42,
           "disposition": "below-threshold"
         },
         {
@@ -181,7 +181,8 @@
       "inputs": [
         "fixtures/insecure/requirements.txt (findings excluded by policy)",
         "requirements-dev.txt",
-        "requirements.txt"
+        "requirements.txt",
+        "vulnerability database not updated (GATE_TRIVY_SKIP_DB_UPDATE=1)"
       ],
       "counts": {
         "gating": 0,
@@ -204,7 +205,7 @@
         "gating": 0,
         "reported_only": 0,
         "excepted": 0,
-        "path_excluded": 4
+        "path_excluded": 3
       },
       "findings": []
     },

@@ -8,7 +8,7 @@
       "tool": "gate (built in)",
       "gate_status": "FAIL",
       "control": "CAUGHT",
-      "detail": "gate failed on 14 finding(s), including every required one",
+      "detail": "gate failed on 16 finding(s), including every required one",
       "must_flag": [
         "exception-expired",
         "exception-missing-reason",
@@ -16,7 +16,8 @@
         "exception-no-expiry",
         "suppression-file",
         "ruleset-unknown-check",
-        "ruleset-missing-rule"
+        "ruleset-missing-rule",
+        "inline-ignore"
       ],
       "flagged": [
         "codeowners-missing",
@@ -24,6 +25,7 @@
         "exception-expiry-too-far",
         "exception-missing-reason",
         "exception-no-expiry",
+        "inline-ignore",
         "ruleset-job-not-required",
         "ruleset-missing-rule",
         "ruleset-no-code-owner-review",
@@ -36,7 +38,7 @@
       "tool": "actionlint 1.7.12 + pin check",
       "gate_status": "FAIL",
       "control": "CAUGHT",
-      "detail": "gate failed on 7 finding(s), including every required one",
+      "detail": "gate failed on 14 finding(s), including every required one",
       "must_flag": [
         "actionlint-expression",
         "unpinned-action",
@@ -44,16 +46,25 @@
         "no-top-level-permissions",
         "continue-on-error",
         "error-swallowed",
-        "job-level-if"
+        "job-level-if",
+        "workflow-job-not-allowed",
+        "workflow-step-not-allowed",
+        "workflow-conditional-step",
+        "workflow-trigger-not-allowed"
       ],
       "flagged": [
         "actionlint-expression",
+        "actionlint-if-cond",
         "continue-on-error",
         "error-swallowed",
         "job-level-if",
         "no-top-level-permissions",
         "pull-request-target",
-        "unpinned-action"
+        "unpinned-action",
+        "workflow-conditional-step",
+        "workflow-job-not-allowed",
+        "workflow-step-not-allowed",
+        "workflow-trigger-not-allowed"
       ]
     },
     {

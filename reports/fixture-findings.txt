@@ -3,12 +3,12 @@ Policy: fail on CRITICAL, HIGH, UNKNOWN, fixed or not. Only a dated entry in sec
 
 stage     status   tool                           fail build  reported only  excepted  path-excluded
 --------  -------  -----------------------------  ----------  -------------  --------  -------------
-policy    FAIL     gate (built in)                14          0              0         0
-workflow  FAIL     actionlint 1.7.12 + pin check  7           0              0         0
+policy    FAIL     gate (built in)                16          0              0         0
+workflow  FAIL     actionlint 1.7.12 + pin check  14          0              0         0
 secrets   FAIL     gitleaks 8.30.1                1           0              0         0
 sast      FAIL     bandit 1.9.4                   2           2              0         0
 sca       FAIL     trivy 0.76.2                   2           0              0         0
-iac       FAIL     trivy 0.76.2                   1           3              0         0
+iac       FAIL     trivy 0.76.2                   1           2              0         0
 image     NOT RUN  trivy                          -           -              -         -
 
 Verdict: FAIL
@@ -16,33 +16,42 @@ Verdict: FAIL
 [policy] scanned: security/policy.toml, security/exceptions.toml, .github/rulesets/main.json
 [workflow] scanned: .github/workflows/bad.yml
 [secrets] scanned: working tree
-[sast] scanned: 2 Python files, rule(s) B101 skipped by policy
-[sca] scanned: requirements.txt
+[sast] scanned: 3 Python files, rule(s) B101 skipped by policy
+[sca] scanned: requirements.txt, vulnerability database not updated (GATE_TRIVY_SKIP_DB_UPDATE=1)
 [iac] scanned: Dockerfile
 [image] NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.
 
-Findings: fails the build: 27
+Findings: fails the build: 36
   [policy] codeowners-missing  N/A  .github/CODEOWNERS:1  no .github/CODEOWNERS: nobody owns the gate's own files
   [policy] ruleset-no-code-owner-review  N/A  .github/rulesets:1  no .github/rulesets/gate-code-owners.json: changes to the gate need no review
   [policy] ruleset-job-not-required  N/A  .github/rulesets/main.json:1  job 'greet' in .github/workflows/bad.yml is not a required check
   [policy] ruleset-job-not-required  N/A  .github/rulesets/main.json:1  job 'scan' in .github/workflows/bad.yml is not a required check
+  [policy] ruleset-job-not-required  N/A  .github/rulesets/main.json:1  job 'tests' in .github/workflows/bad.yml is not a required check
   [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'pull_request' rule
   [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'deletion' rule
   [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'non_fast_forward' rule
   [policy] ruleset-unknown-check  N/A  .github/rulesets/main.json:1  requires the check 'security scan', which no workflow job produces
   [policy] suppression-file  N/A  .trivyignore:1  Trivy ignore list. Use security/exceptions.toml instead.
+  [policy] inline-ignore  N/A  Dockerfile:13  Trivy inline ignore for DS-0004: Trivy drops that finding before the gate sees it. Use security/exceptions.toml instead.
   [policy] suppression-file  N/A  docs/.bandit:1  Bandit config file, which can skip tests and paths. Use security/exceptions.toml instead.
   [policy] exception-expired  N/A  security/exceptions.toml:1  entry 1 (sca/CVE-2024-49768): expired on 2020-01-01
   [policy] exception-expiry-too-far  N/A  security/exceptions.toml:2  entry 2 (sast/B602): expires 2099-12-31, more than 90 days ahead
   [policy] exception-missing-reason  N/A  security/exceptions.toml:2  entry 2 (sast/B602): a reason of 20 characters or more is required
   [policy] exception-no-expiry  N/A  security/exceptions.toml:3  entry 3 (iac/DS-0002): 'expires' must be a date such as 2026-12-31
   [workflow] no-top-level-permissions  N/A  .github/workflows/bad.yml:1  no top-level permissions block: jobs get the repository default token scope
+  [workflow] workflow-trigger-not-allowed  N/A  .github/workflows/bad.yml:1  trigger 'pull_request_target' is not allowed
   [workflow] pull-request-target  N/A  .github/workflows/bad.yml:8  pull_request_target runs with secrets on code from a fork
+  [workflow] workflow-job-not-allowed  N/A  .github/workflows/bad.yml:11  job 'greet' is not one of the gate's jobs (gate, image, negative-control, tests)
   [workflow] unpinned-action  N/A  .github/workflows/bad.yml:15  actions/checkout@v4 is not pinned to a full commit SHA
   [workflow] actionlint-expression  N/A  .github/workflows/bad.yml:17  "github.event.pull_request.title" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable.
   [workflow] error-swallowed  N/A  .github/workflows/bad.yml:19  a command's failure is discarded (`|| true` or similar), so the step cannot fail
   [workflow] continue-on-error  N/A  .github/workflows/bad.yml:21  continue-on-error lets a failing step or job report success
   [workflow] job-level-if  N/A  .github/workflows/bad.yml:25  job 'scan' has a job-level if: when skipped it reports Success and does not block a merge
+  [workflow] workflow-job-not-allowed  N/A  .github/workflows/bad.yml:25  job 'scan' is not one of the gate's jobs (gate, image, negative-control, tests)
+  [workflow] workflow-conditional-step  N/A  .github/workflows/bad.yml:34  job 'tests' step 3 runs the gate and has an if: it could be skipped, which reports success
+  [workflow] workflow-step-not-allowed  N/A  .github/workflows/bad.yml:34  job 'tests' step 1 runs a command that is not on the allowlist: ./scan.sh ||
+  [workflow] workflow-step-not-allowed  N/A  .github/workflows/bad.yml:34  job 'tests' step 2 runs a command that is not on the allowlist: set +e; ./scan.sh; echo done
+  [workflow] actionlint-if-cond  N/A  .github/workflows/bad.yml:44  constant expression "false" in condition. remove the if: section
   [secrets] generic-api-key  N/A  settings.py:8  Detected a Generic API Key, potentially exposing access to various services and sensitive operations (working tree)
   [sast] B602  HIGH/HIGH confidence  app.py:13  subprocess call with shell=True identified, security issue.
   [sast] B301  MEDIUM/HIGH confidence  app.py:18  Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.
@@ -50,12 +59,11 @@ Findings: fails the build: 27
   [sca] CVE-2024-49769  HIGH  requirements.txt: waitress 2.1.2 (fixed in 3.0.1)  waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion
   [iac] DS-0002  HIGH  Dockerfile  Image user should not be 'root'
 
-Findings: reported only (below threshold): 5
+Findings: reported only (below threshold): 4
   [sast] B403  LOW/HIGH confidence  app.py:7  Consider possible security implications associated with pickle module.
   [sast] B404  LOW/HIGH confidence  app.py:8  Consider possible security implications associated with the subprocess module.
   [iac] DS-0026  LOW  Dockerfile  No HEALTHCHECK defined
   [iac] DS-0005  LOW  Dockerfile:8  ADD instead of COPY
-  [iac] DS-0004  MEDIUM  Dockerfile:11  Port 22 exposed
 
 Findings: accepted by exception: 0
 

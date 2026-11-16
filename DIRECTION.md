@@ -32,6 +32,8 @@ say what was not run; no compliance claims.
 | Unfixed vulnerabilities fail like any other; `unfixed = "fail"` is the only accepted value | `unfixed = "report"` (the first design) | Changed in round 2 on the orchestrator's decision. `report` let an unfixable CRITICAL through with no record of anyone accepting it. Accepting one now takes a dated, owned exception, which is the point of having a register. Cost: a vulnerability with no fix keeps the build red until someone writes that entry. |
 | Two rulesets: `main.json` (checks, pull request, no force push or deletion, no bypass) and `gate-code-owners.json` (code-owner review only, bypassable by the admin role in `pull_request` mode); 0 required approvals | One ruleset with code-owner review and no bypass (round 2); rely on the checks alone; require 1 approval | A pull request is judged by the gate code on its own branch, so the checks cannot guard their own edits (threat-model F-SP-1). With one ruleset and no bypass, a solo owner could never merge a gate change. The orchestrator chose the split. GitHub aggregates rulesets and grants bypass per ruleset, so the bypass reaches code-owner review and nothing else, and every use of it is a recorded pull request merge. That is an audit record, not a second reviewer. |
 | One exception route (`security/exceptions.toml`) with reason, owner, expiry; 90-day cap; scanner-native ignores and in-tree configs disabled by flags, and their files treated as findings anywhere in the tree | `.trivyignore`, `# nosec`, `gitleaks:allow` | Those have no reason and never expire. Flags alone are not enough (gitleaks cannot be told to ignore a root `.gitleaks.toml`), and a file check alone is not enough (it checked only the root until round 2), so both are used. |
+| Scanners never run code or settings from the scanned tree or the caller's environment: `python -I`, absolute-PATH lookup, binaries inside the tree refused, an allowlisted environment, explicit severity flags | Inherit the environment and trust PATH | Round-3 review: a planted `bandit.py` and `TRIVY_SEVERITY=CRITICAL` each made the gate pass or miss. An allowlist of variables is short and testable; a denylist of `TRIVY_*` and friends would trail every new release. |
+| The workflow is checked against an allowlist (`gate/workflow_guard.py`), with the denylist kept as a second layer | A longer denylist | Round-3 review found three shapes a denylist missed. The allowlist makes any workflow change also a change in `gate/`, both code-owned. Cost: editing the workflow means editing the allowlist. |
 | Scanner exit codes and report shapes are validated; anything unexpected is an ERROR | Trust any parseable JSON | A crashed scanner that leaves a partial or empty report is the quietest way for a gate to pass. Bandit and gitleaks run with "exit 0 regardless of findings", so any other code is a failure; actionlint exit 1 must come with findings and exit 0 without; Trivy must report SchemaVersion 2 and a Target, Class and Type for every result. |
 | Negative control as a first-class command (`python -m gate control`) with required finding ids per stage in `fixtures/insecure/expected.toml` | Only assert "exit code non-zero" | A stage can fail for the wrong reason (a crash, a different finding). Requiring named ids makes "caught" mean something. |
 | The fixture is excluded by path after scanning, with a counted, printed effect | Scanner `--skip-dirs` / exclude flags | Scanner-side excludes are invisible in the output. This way every report says how many findings the exclusion dropped, and a test asserts they are all under `fixtures/insecure/`. |
@@ -341,6 +343,113 @@ The `threat-models` repository modelled this one at commit 7328499.
     `test_missing_code_owner_ruleset_is_a_finding`,
     `test_weakened_ruleset_is_a_finding`.
 
+### Found by the cross-vendor re-review
+
+The same reviewer (GPT-6.1 Sol) re-read the round-2 fixes, confirmed they
+held, and found eight more ways past the gate. Each was checked before
+fixing; the first three were reproduced with the real scanners.
+
+29. **The scanned tree could replace Bandit.** `python -m bandit` ran with
+    the scanned tree as its working directory, so a root `bandit.py` that
+    printed a clean report was imported instead of Bandit. Reproduced: a tree
+    with a `shell=True` call and that file gave `sast` PASS and `policy`
+    PASS. The same class of problem for binaries: on Windows,
+    `shutil.which("git")` returned `.\git.EXE` from the current directory,
+    which is the scanned tree when the gate runs from the repository root.
+    Fixed in `gate/scanners.py` (`scan_sast` runs `python -I`) and
+    `gate/tools.py` (`which` searches absolute `PATH` entries only;
+    `find_candidates` refuses a binary inside the scanned tree except the
+    repository's own `.tools/bin`; git lookups use it too). The fixture now
+    has a fake `bandit.py`. After: `sast` FAIL with B602. Tests:
+    `test_planted_bandit_module_is_not_imported`, `test_bandit_runs_isolated`,
+    `test_scanner_binary_inside_the_scanned_tree_is_refused`,
+    `test_program_lookup_ignores_the_current_directory`.
+30. **Trivy inline ignore comments still worked.** Pinned Trivy 0.76.2 has
+    no flag to turn them off (`--ignorefile ""` covers only the file).
+    Observed with the binary: a comment above an `ADD` line removed DS-0005
+    in seven spellings (with or without `AVD-`, lower-case id, `tfsec`
+    prefix, an expiry date, mid-line after other words); an upper-case
+    prefix and a tab after `#` were not honoured, matching Trivy's parser
+    source (`pkg/iac/ignore/parse.go`). Fixed in `gate/exceptions.py`
+    (`find_inline_ignores`, `inline_ignore_rule`): a policy finding for any
+    such comment anywhere in the tree, matched more loosely than Trivy does.
+    The fixture `Dockerfile` has one, and Trivy drops its DS-0004 there,
+    which shows the comment is live. Tests: `test_inline_ignore_is_recognised`
+    (9 spellings), `test_text_that_is_not_an_inline_ignore`,
+    `test_inline_ignore_anywhere_in_the_tree_is_a_policy_finding`,
+    `test_fixture_inline_ignore_is_caught_by_the_control`.
+31. **Environment variables could narrow a scan.** Reproduced:
+    `TRIVY_SEVERITY=CRITICAL TRIVY_IGNORE_UNFIXED=true` turned the control's
+    `sca` (CVE-2024-49769 dropped) and `iac` (DS-0002 dropped) to MISSED.
+    Fixed in `gate/tools.py`: `run` gives every scanner an environment built
+    from `SCANNER_ENV` (an allowlist); `gate/scanners.py` passes
+    `--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL` and
+    `--ignore-unfixed=false`. Offline use now goes through the gate's own
+    `GATE_TRIVY_SKIP_DB_UPDATE=1`, which reports carry. Tests:
+    `test_scanner_environment_is_an_allowlist`,
+    `test_trivy_severity_and_unfixed_are_passed_as_flags`,
+    `test_dangerous_environment_variables_have_no_effect`.
+32. **The workflow guard was a denylist and missed three shapes**: `cmd ||`
+    with `true` on the next line, `set +e; cmd; echo done`, and a step-level
+    `if: ${{ false }}`. Replaced by an allowlist in the new
+    `gate/workflow_guard.py` (`check_workflow_contract`): known jobs only,
+    exactly one gate step per job with the exact command and no `if`, every
+    other `run:` from a fixed list, actions from a fixed list at their
+    pinned commits with listed inputs, no `shell`, `working-directory`,
+    `defaults`, `continue-on-error` or unlisted `env`. The denylist stays as
+    a second layer. The three cases are in the fixture's `bad.yml`, with
+    their ids in `expected.toml`. Tests: `test_real_workflow_matches_the_allowlist`,
+    `test_weakened_gate_step_is_a_finding` (6 cases including the three),
+    `test_weakened_setup_is_a_finding` (5 cases). Also added: two jobs that
+    produce the same check name are an error
+    (`test_two_jobs_producing_the_same_check_name_is_an_error`), since a
+    second workflow could otherwise stand in for a required check.
+33. **A ruleset `exclude` could take `main` out.** Adding `refs/heads/main`
+    to `conditions.ref_name.exclude` gave no finding. Fixed in
+    `gate/ruleset.py` (`_common`): `exclude` must be empty and `include`
+    must cover the default branch, in both rulesets. Tests:
+    `test_ruleset_exclude_list_must_be_empty`,
+    `test_ruleset_include_must_cover_the_default_branch`.
+34. **CODEOWNERS was not evaluated the way GitHub evaluates it.** Ownerless
+    lines were dropped instead of clearing ownership, owner text was not
+    validated, and only one sample file per directory was checked. Fixed in
+    `gate/ruleset.py`: `pattern_regex` (gitignore subset as GitHub documents
+    it, including `docs/*` not reaching subdirectories), `parse_codeowners`
+    (invalid owners and unsupported syntax are reported and the line is
+    skipped, as GitHub does), `effective_owners` (last match wins, empty
+    owners clear), and `check_codeowners_file` over every tracked file
+    matching `GATE_PATH_PATTERNS`. Tests:
+    `test_ownerless_line_after_an_owned_one_clears_ownership`,
+    `test_invalid_owner_text_is_skipped_like_github_does`,
+    `test_every_file_is_checked_not_a_sample`,
+    `test_codeowners_pattern_matching` (11 cases),
+    `test_codeowners_last_match_wins_and_owner_syntax`.
+35. **Malformed Bandit metrics passed.** The reviewer's report
+    `{"errors":[],"metrics":{"_totals":null,"./app.py":null},"results":[]}`
+    was accepted. Fixed in `parse_bandit`: every metrics entry must be an
+    object with non-negative numeric `loc`, `nosec`, `SEVERITY.*` and
+    `CONFIDENCE.*`. Tests: `test_reviewer_bandit_metrics_payload_is_an_error`
+    and five new `test_malformed_bandit_report_is_an_error` cases.
+36. **The base-image table did not say how it was made.** It was produced
+    by `python demo.py --base-images`, scanning registry images with Trivy
+    and no Docker, on 2026-11-16. The README now says so next to the table.
+
+Found by me while checking item 30:
+
+37. **A Dockerfile that does not parse was silently skipped.** Trivy logs
+    "Failed to parse file", exits 0 and reports no result for it. In this
+    repository the fixture's Dockerfile would still be a target, so `iac`
+    would pass with the real `Dockerfile` unscanned. Fixed in
+    `gate/scanners.py` (`expected_files`, `_require_scanned`): every
+    Dockerfile and every `requirements*.txt` outside the local-only
+    directories must appear in Trivy's results, or the stage is an ERROR.
+    Test: `test_unparseable_dockerfile_is_an_error_not_a_pass`.
+38. **Two of my own test strings tripped the new inline-ignore check** on
+    the first full run: the `tfsec` and upper-case variants in
+    `tests/test_bypasses.py` were not split like the others, so the
+    repository's own `policy` stage failed. The check was right; the strings
+    are now split.
+
 Not a mistake, but worth knowing: the test suite passed on its first full
 run. That is why the suite includes tests whose job is to show the checks can
 fail (a policy without HIGH is refused, a scanner that returns nothing turns
@@ -360,6 +469,10 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | A policy without CRITICAL, HIGH and UNKNOWN, or with `unfixed` other than `fail`, is refused; unknown keys are refused | `python -m pytest tests/test_policy.py -q` |
 | HIGH fails at any confidence; an unfixed vulnerability fails unless excepted | `python -m pytest tests/test_engine.py -q -k "confidence or unfixed"` |
 | Scanner config files anywhere in the tree are findings, and in-tree configs are ignored by the scanners; tracked files in skipped directories fail; `./outside.py` is scanned | `python -m pytest tests/test_bypasses.py -q` |
+| Nothing from the scanned tree runs (Bandit as `python -I`, no binaries from the tree or the current directory); scanner environment is an allowlist; Trivy inline ignores are findings; a skipped Dockerfile is an ERROR | `python -m pytest tests/test_bypasses.py -q -k "planted or isolated or binary or lookup or inline or environment or severity or unparseable"` |
+| The workflow is held to an allowlist, and the three reviewer cases fail it | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "allowlist or weakened"` and `python -m gate control --stage workflow` |
+| Ruleset exclude must be empty; CODEOWNERS evaluated last-match-wins over every tracked gate file | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "exclude or include or codeowners or ownerless or invalid_owner or sample"` |
+| Base-image table provenance | `python demo.py --base-images` (pulls the two `FROM` images from Docker Hub; no Docker needed) |
 | A failed scanner, an odd exit code, or a malformed report is an ERROR | `python -m pytest tests/test_parsers.py tests/test_bypasses.py -q` |
 | Code-owner review is required in its own ruleset, bypassable only through a pull request merge, and covers every file the gate reads; `main.json` has no bypass | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "code_owner or codeowners or weakened"` |
 | `continue-on-error`, `\|\| true` and job-level `if:` are flagged | `python -m gate control --stage workflow` and `python -m pytest -q -k "cannot_fail or job_level"` |

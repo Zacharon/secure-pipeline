@@ -17,14 +17,14 @@
       "stage": "policy",
       "tool": "gate (built in)",
       "status": "FAIL",
-      "detail": "14 finding(s) fail the build",
+      "detail": "16 finding(s) fail the build",
       "inputs": [
         "security/policy.toml",
         "security/exceptions.toml",
         ".github/rulesets/main.json"
       ],
       "counts": {
-        "gating": 14,
+        "gating": 16,
         "reported_only": 0,
         "excepted": 0,
         "path_excluded": 0
@@ -61,6 +61,15 @@
           "stage": "policy",
           "rule_id": "ruleset-job-not-required",
           "title": "job 'scan' in .github/workflows/bad.yml is not a required check",
+          "severity": "N/A",
+          "path": ".github/rulesets/main.json",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-job-not-required",
+          "title": "job 'tests' in .github/workflows/bad.yml is not a required check",
           "severity": "N/A",
           "path": ".github/rulesets/main.json",
           "line": 1,
@@ -109,6 +118,15 @@
           "severity": "N/A",
           "path": ".trivyignore",
           "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "inline-ignore",
+          "title": "Trivy inline ignore for DS-0004: Trivy drops that finding before the gate sees it. Use security/exceptions.toml instead.",
+          "severity": "N/A",
+          "path": "Dockerfile",
+          "line": 13,
           "disposition": "gating"
         },
         {
@@ -162,12 +180,12 @@
       "stage": "workflow",
       "tool": "actionlint 1.7.12 + pin check",
       "status": "FAIL",
-      "detail": "7 finding(s) fail the build",
+      "detail": "14 finding(s) fail the build",
       "inputs": [
         ".github/workflows/bad.yml"
       ],
       "counts": {
-        "gating": 7,
+        "gating": 14,
         "reported_only": 0,
         "excepted": 0,
         "path_excluded": 0
@@ -184,11 +202,29 @@
         },
         {
           "stage": "workflow",
+          "rule_id": "workflow-trigger-not-allowed",
+          "title": "trigger 'pull_request_target' is not allowed",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
           "rule_id": "pull-request-target",
           "title": "pull_request_target runs with secrets on code from a fork",
           "severity": "N/A",
           "path": ".github/workflows/bad.yml",
           "line": 8,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "workflow-job-not-allowed",
+          "title": "job 'greet' is not one of the gate's jobs (gate, image, negative-control, tests)",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 11,
           "disposition": "gating"
         },
         {
@@ -235,6 +271,51 @@
           "path": ".github/workflows/bad.yml",
           "line": 25,
           "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "workflow-job-not-allowed",
+          "title": "job 'scan' is not one of the gate's jobs (gate, image, negative-control, tests)",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 25,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "workflow-conditional-step",
+          "title": "job 'tests' step 3 runs the gate and has an if: it could be skipped, which reports success",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 34,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "workflow-step-not-allowed",
+          "title": "job 'tests' step 1 runs a command that is not on the allowlist: ./scan.sh ||",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 34,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "workflow-step-not-allowed",
+          "title": "job 'tests' step 2 runs a command that is not on the allowlist: set +e; ./scan.sh; echo done",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 34,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "actionlint-if-cond",
+          "title": "constant expression \"false\" in condition. remove the if: section",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 44,
+          "disposition": "gating"
         }
       ]
     },
@@ -270,7 +351,7 @@
       "status": "FAIL",
       "detail": "2 finding(s) fail the build",
       "inputs": [
-        "2 Python files",
+        "3 Python files",
         "rule(s) B101 skipped by policy"
       ],
       "counts": {
@@ -328,7 +409,8 @@
       "status": "FAIL",
       "detail": "2 finding(s) fail the build",
       "inputs": [
-        "requirements.txt"
+        "requirements.txt",
+        "vulnerability database not updated (GATE_TRIVY_SKIP_DB_UPDATE=1)"
       ],
       "counts": {
         "gating": 2,
@@ -371,7 +453,7 @@
       ],
       "counts": {
         "gating": 1,
-        "reported_only": 3,
+        "reported_only": 2,
         "excepted": 0,
         "path_excluded": 0
       },
@@ -399,15 +481,6 @@
           "severity": "LOW",
           "path": "Dockerfile",
           "line": 8,
-          "disposition": "below-threshold"
-        },
-        {
-          "stage": "iac",
-          "rule_id": "DS-0004",
-          "title": "Port 22 exposed",
-          "severity": "MEDIUM",
-          "path": "Dockerfile",
-          "line": 11,
           "disposition": "below-threshold"
         }
       ]

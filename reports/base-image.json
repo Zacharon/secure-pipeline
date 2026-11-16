@@ -20,7 +20,8 @@
       "detail": "18 finding(s) fail the build",
       "inputs": [
         "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
-        "Python"
+        "Python",
+        "vulnerability database not updated (GATE_TRIVY_SKIP_DB_UPDATE=1)"
       ],
       "counts": {
         "gating": 18,
