@@ -132,6 +132,9 @@ refused. Every scanner gets an environment built from an allowlist (`PATH`,
 home and temp directories, proxies and certificates, `TRIVY_CACHE_DIR`), so
 `TRIVY_SEVERITY`, `TRIVY_IGNORE_UNFIXED`, `GITLEAKS_CONFIG` or `GIT_DIR`
 cannot narrow a scan; severity and unfixed handling are passed as flags too.
+IaC scans also get a fresh, empty cache directory of their own: a cache can
+hold a Trivy checks bundle that replaces the checks built into the binary, so
+none is reused.
 
 Directories the scanners skip (`.venv`, `out` and the others in the policy)
 cannot hide committed files either: the `policy` stage fails if git tracks a
@@ -160,7 +163,7 @@ Result of the last local run, generated from `reports/gate.json` and
 | `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `codeowners-missing`, `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `inline-ignore`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-no-code-owner-review`, `ruleset-unknown-check`, `suppression-file` |
 | `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `actionlint-if-cond`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action`, `workflow-conditional-step`, `workflow-job-not-allowed`, `workflow-step-not-allowed`, `workflow-trigger-not-allowed` |
 | `secrets` | gitleaks 8.30.1 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `generic-api-key` |
-| `sast` | bandit 1.9.4 | PASS (0 failing, 9 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
+| `sast` | bandit 1.9.4 | PASS (0 failing, 12 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
 | `sca` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `CVE-2024-49768`, `CVE-2024-49769` |
 | `iac` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `DS-0002` |
 | `image` | trivy | NOT RUN LOCALLY | NOT RUN LOCALLY | - |
@@ -384,6 +387,20 @@ token with admin read access, which a workflow does not have by default.
   before a new release is proposed. Not observed: it starts working once the
   repository is on GitHub.
 
+**When Dependabot bumps an action**, the `workflow` stage fails that pull
+request, because the workflow allowlist (`ALLOWED_ACTIONS` in
+`gate/workflow_guard.py`) names each action at one exact commit. That is
+intended. To take the bump:
+
+1. Review it: read the action's release notes and the diff between the two
+   commits, and check the new SHA is the tag it claims
+   (`gh api repos/OWNER/ACTION/git/ref/tags/vX.Y.Z`).
+2. In the same pull request, put the new SHA in `ALLOWED_ACTIONS` and in any
+   test that names the old one (`grep -rn OLD_SHA tests gate`).
+3. The pull request now touches `gate/`, so it needs code-owner review
+   (or, for a solo owner, the recorded bypass described under
+   [Branch ruleset](#branch-ruleset)).
+
 SARIF upload was designed for a **public** repository, where code scanning is
 free. On a private repository code scanning needs GitHub Code Security, so the
 upload step is skipped there instead of failing, and the SARIF files are still
@@ -474,10 +491,14 @@ nothing to scan is an error, not a pass.
   gate step), but it cannot see what a command does at run time. Its real
   backstop is code-owner review of `.github/`, and of `gate/`, where the
   allowlist itself lives.
-- The CODEOWNERS matcher implements the gitignore subset GitHub documents,
-  with last-match-wins and ownerless lines. GitHub remains the authority:
-  after publishing, `gh api repos/OWNER/REPO/codeowners/errors` shows what it
-  rejected.
+- The CODEOWNERS check understands a deliberately small subset: literal path
+  segments, `*` inside a segment, `**` as a whole segment, and a leading or
+  trailing slash. Any other line (an escape, `?`, `[ ]`, `!`, `**` inside a
+  segment) is a finding and grants no ownership. Within the subset, matching
+  is tested against `git check-ignore`. Where git and GitHub's documentation
+  disagree (`docs/*` reaching `docs/a/b.md`), the check assumes no ownership.
+  GitHub remains the authority: after publishing,
+  `gh api repos/OWNER/REPO/codeowners/errors` shows what it rejected.
 - The workflow pin check and the check-name expansion are small and
   line-based or shape-based. They cover this repository's files; they are not
   general tools.

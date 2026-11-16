@@ -450,6 +450,69 @@ Found by me while checking item 30:
     repository's own `policy` stage failed. The check was right; the strings
     are now split.
 
+### Found by the cross-vendor re-review, round 4
+
+A scoped review of f46aa5c..c3c205e confirmed the round-3 fixes held and
+found five more problems. Each was checked first.
+
+39. **The CODEOWNERS matcher could grant ownership GitHub would not.** An
+    appended ownerless `/gate/engine\.py` left the check passing: my parser
+    treated the backslash as a literal, while git honours the escape and
+    clears ownership. `/g**.py` crossed directories here but not in git
+    (checked with `git check-ignore --no-index`). Fixed in `gate/ruleset.py`
+    with the orchestrator's design: a fixed subset (`unsupported_reason`;
+    anything else is `codeowners-unsupported-pattern` and grants nothing,
+    owners or not), `CodeownersRule` matching git inside the subset, and
+    `effective_owners` failing closed: the last rule that might match
+    decides, and a match that only reaches a file through its directory with
+    a wildcard file pattern (`/docs/*` on `docs/a/b.md`, where git says yes
+    and GitHub's docs say no) grants nothing. Tests:
+    `test_escaped_ownerless_line_is_unsupported_and_fails_closed`,
+    `test_embedded_double_star_is_unsupported`,
+    `test_wildcard_file_pattern_does_not_own_subdirectories`,
+    `test_codeowners_matching_agrees_with_git` (15 patterns x 16 paths).
+40. **The inline-ignore check tokenised differently from Trivy.** Splitting
+    on all whitespace broke `trivy:foo:<tab>:ignore:DS-0002` into two words;
+    Trivy splits on single spaces, keeps the tab inside the word, and honours
+    the `ignore` pair. Files over 5 MB were skipped, and binary files too.
+    Fixed in `gate/exceptions.py`: `inline_ignore_rules` applies Trivy's
+    exact tokenisation and then the lenient one; `find_inline_ignores`
+    streams every file git tracks or would add (`git ls-files -co
+    --exclude-standard`; every file outside a checkout), whatever its size or
+    content; a file that exists but cannot be read makes the policy stage an
+    ERROR. Symbolic links are not followed, as Trivy does not follow them.
+    Tests: `test_inline_ignore_with_a_tab_inside_the_word`,
+    `test_large_file_is_read_not_skipped` (5.7 MB),
+    `test_unreadable_file_is_an_error`.
+41. **A lookup test would fail on Ubuntu.** It created `git` without the
+    execute bit and expected `which` to find it; `os.access(X_OK)` rejects
+    that on Linux. Not observable on Windows, where every file passes X_OK.
+    Fixed with `os.chmod(..., 0o700)` (`0o755` was flagged by Bandit as
+    B103, MEDIUM, which failed the repository's own `sast` stage on the
+    first run). No other lookup test depends on the execute bit.
+42. **A Trivy cache could replace the IaC checks.** Confirmed in Trivy's
+    source (`InitBuiltinChecks` loads `<cache>/policy/content` when
+    `--skip-check-update` is set) and with the binary: a cache holding
+    `policy/content` with one empty rule made Trivy report no IaC findings
+    at all on the fixture, through `--cache-dir` or `TRIVY_CACHE_DIR`. The
+    shared cache on the build machine had in fact gained a downloaded
+    bundle during these rounds, so earlier IaC results came from it, not
+    from the embedded checks. Fixed in `gate/scanners.py` (`scan_iac`): a
+    fresh, empty, gate-owned `--cache-dir` per run, and no
+    `TRIVY_CACHE_DIR` or `XDG_CACHE_HOME` in the IaC environment, so Trivy
+    uses the checks embedded in the pinned binary. Chosen over pinning a
+    checks bundle by digest because it needs no download and no second pin.
+    The vulnerability database stays in the shared cache for `sca` and
+    `image`. Tests: `test_iac_scan_uses_a_fresh_cache_and_no_cache_variables`,
+    `test_planted_checks_bundle_in_a_cache_has_no_effect`.
+43. **The procedure for Dependabot action bumps was only in DIRECTION.** A
+    normal bump fails the exact-SHA allowlist. The README now has the three
+    steps: review, update `ALLOWED_ACTIONS` and pin-dependent tests in the
+    same pull request, expect code-owner review because it touches `gate/`.
+44. **My first patch for item 39 cut too much** (it would have deleted the
+    owner parser along with the old matcher). The script stopped before
+    writing, so nothing was lost; the boundary was corrected.
+
 Not a mistake, but worth knowing: the test suite passed on its first full
 run. That is why the suite includes tests whose job is to show the checks can
 fail (a policy without HIGH is refused, a scanner that returns nothing turns
@@ -471,6 +534,8 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | Scanner config files anywhere in the tree are findings, and in-tree configs are ignored by the scanners; tracked files in skipped directories fail; `./outside.py` is scanned | `python -m pytest tests/test_bypasses.py -q` |
 | Nothing from the scanned tree runs (Bandit as `python -I`, no binaries from the tree or the current directory); scanner environment is an allowlist; Trivy inline ignores are findings; a skipped Dockerfile is an ERROR | `python -m pytest tests/test_bypasses.py -q -k "planted or isolated or binary or lookup or inline or environment or severity or unparseable"` |
 | The workflow is held to an allowlist, and the three reviewer cases fail it | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "allowlist or weakened"` and `python -m gate control --stage workflow` |
+| CODEOWNERS: only a fixed pattern subset is accepted, matching agrees with `git check-ignore`, ambiguity grants no ownership | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "agrees_with_git or unsupported or wildcard_file or escaped"` |
+| IaC scans use the checks built into Trivy, whatever cache is configured; inline ignores are found in files of any size | `python -m pytest tests/test_bypasses.py -q -k "checks_bundle or fresh_cache or tab_inside or large_file or unreadable"` |
 | Ruleset exclude must be empty; CODEOWNERS evaluated last-match-wins over every tracked gate file | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "exclude or include or codeowners or ownerless or invalid_owner or sample"` |
 | Base-image table provenance | `python demo.py --base-images` (pulls the two `FROM` images from Docker Hub; no Docker needed) |
 | A failed scanner, an odd exit code, or a malformed report is an ERROR | `python -m pytest tests/test_parsers.py tests/test_bypasses.py -q` |

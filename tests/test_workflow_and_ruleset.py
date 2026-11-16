@@ -6,6 +6,7 @@ import copy
 import json
 import re
 import shutil
+import subprocess
 
 import pytest
 import yaml
@@ -18,7 +19,7 @@ from gate.ruleset import (
     check_ruleset,
     effective_owners,
     parse_codeowners,
-    pattern_regex,
+    CodeownersRule,
     repository_files,
     find_ruleset_problems,
     job_check_names,
@@ -330,14 +331,14 @@ def test_every_file_is_checked_not_a_sample():
         ("/requirements*", "requirements-dev.txt", True),
         ("/requirements*", "docs/requirements.md", False),
         ("docs/*", "docs/a.md", True),
-        ("docs/*", "docs/a/b.md", False),
+        ("docs/*", "docs/a/b.md", True),  # git: yes, via the directory; only "possible" for ownership
         ("apps/", "deep/apps/x.py", True),
         ("**/logs", "a/b/logs/c.txt", True),
         ("*.toml", "deep/policy.toml", True),
     ],
 )
 def test_codeowners_pattern_matching(pattern, path, matches):
-    assert bool(pattern_regex(pattern).match(path)) is matches
+    assert (CodeownersRule(pattern, ("@a",)).match(path) is not None) is matches
 
 
 def test_codeowners_last_match_wins_and_owner_syntax():
@@ -348,7 +349,75 @@ def test_codeowners_last_match_wins_and_owner_syntax():
     assert effective_owners("x/y", rules) == ("@org/team", "113211893+Zacharon@users.noreply.github.com")
     assert effective_owners("x/z", rules) == ()
     assert effective_owners("other", rules) == ("@a",)
-    assert [number for number, _ in invalid] == [6, 7, 8]
+    assert [(number, rule_id) for number, rule_id, _ in invalid] == [
+        (6, "codeowners-invalid-line"),
+        (7, "codeowners-unsupported-pattern"),
+        (8, "codeowners-unsupported-pattern"),
+    ]
+
+
+def test_escaped_ownerless_line_is_unsupported_and_fails_closed():
+    """Reviewer probe: an appended ownerless `/gate/engine\\.py` used to leave the check passing.
+    git honours the escape and would clear ownership; this subset rejects the line and treats
+    the file as unowned."""
+    found = check_codeowners_file(CODEOWNERS + "/gate/engine\\.py\n", TRACKED)
+    assert rule_ids(found) == ["codeowners-unsupported-pattern"]
+    found = check_codeowners_file(CODEOWNERS + "/gate/engine\\.py @Zacharon\n", TRACKED)
+    assert rule_ids(found) == ["codeowners-unsupported-pattern"]  # rejected even with owners
+
+
+def test_embedded_double_star_is_unsupported():
+    """Reviewer probe: `/g**.py` crossed directories here but not in git."""
+    rules, problems = parse_codeowners("/g**.py @a\n")
+    assert rules == [] and [rule_id for _, rule_id, _ in problems] == ["codeowners-unsupported-pattern"]
+
+
+def test_wildcard_file_pattern_does_not_own_subdirectories():
+    """git lets `/docs/*` reach docs/a/b.md through the directory; GitHub documents it does not. Fail closed."""
+    rules, _ = parse_codeowners("/docs/* @a\n")
+    assert effective_owners("docs/a.md", rules) == ("@a",)
+    assert effective_owners("docs/a/b.md", rules) == ()
+    rules, _ = parse_codeowners("/docs/ @a\n/docs/* \n")  # an ownerless line that might match still clears
+    assert effective_owners("docs/a/b.md", rules) == ()
+
+
+GIT_TABLE_PATTERNS = [
+    "/gate/", "gate/", "/gate", "gate", "*", "*.py", "/requirements*", "/docs/*", "**/logs",
+    "/docs/**", "/a/**/b", "logs/", "/fixtures/insecure/", "a/*/c", "/x*y/",
+]  # fmt: skip
+GIT_TABLE_PATHS = [
+    "gate/engine.py", "app/gate/x.py", "gateway/x.py", "x.py", "deep/y.py", "requirements-dev.txt",
+    "docs/a.md", "docs/a/b.md", "a/b/logs/c", "logs", "a/x/y/b/c", "a/q/c/d", "fixtures/insecure/app.py",
+    "xzy/f", "xy", "deep/a/q/c",
+]  # fmt: skip
+
+
+def test_codeowners_matching_agrees_with_git(tmp_path):
+    """For every pattern in the supported subset, a 'possible' match is exactly git's match."""
+    git = shutil.which("git")
+    if not git:
+        pytest.skip("git not installed")
+    subprocess.run([git, "init", "-q"], cwd=tmp_path, check=True)
+    for path in GIT_TABLE_PATHS:
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text("", encoding="utf-8")
+    disagreements = []
+    for pattern in GIT_TABLE_PATTERNS:
+        assert parse_codeowners(f"{pattern} @a\n")[1] == [], pattern
+        (tmp_path / ".gitignore").write_text(pattern + "\n", encoding="utf-8")
+        result = subprocess.run(
+            [git, "check-ignore", "--no-index", "-v", "-n", "-z", "--stdin"],
+            cwd=tmp_path, input=b"\0".join(p.encode() for p in GIT_TABLE_PATHS) + b"\0", capture_output=True,
+        )
+        fields = result.stdout.decode().split("\0")
+        # -z -v -n: source, line number, pattern, path for every path; an empty source means no match
+        git_says = {fields[i + 3]: fields[i] != "" for i in range(0, len(fields) - 3, 4)}
+        assert set(git_says) == set(GIT_TABLE_PATHS), result.stderr
+        rule = CodeownersRule(pattern, ("@a",))
+        for path in GIT_TABLE_PATHS:
+            if (rule.match(path) is not None) != git_says[path]:
+                disagreements.append((pattern, path, git_says[path]))
+    assert disagreements == []
 
 
 def test_gate_changes_lists_only_gate_files():

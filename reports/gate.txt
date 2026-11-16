@@ -6,7 +6,7 @@ stage     status   tool                           fail build  reported only  exc
 policy    PASS     gate (built in)                0           0              0         3
 workflow  PASS     actionlint 1.7.12 + pin check  0           0              0         0
 secrets   PASS     gitleaks 8.30.1                0           0              0         1
-sast      PASS     bandit 1.9.4                   0           9              0         4
+sast      PASS     bandit 1.9.4                   0           12             0         4
 sca       PASS     trivy 0.76.2                   0           0              0         2
 iac       PASS     trivy 0.76.2                   0           0              0         3
 image     NOT RUN  trivy                          -           -              -         -
@@ -23,16 +23,19 @@ Verdict: PASS
 
 Findings: fails the build: 0
 
-Findings: reported only (below threshold): 9
+Findings: reported only (below threshold): 12
   [sast] B105  LOW/MEDIUM confidence  gate/model.py:8  Possible hardcoded password: 'PASS'
   [sast] B404  LOW/HIGH confidence  gate/tools.py:24  Consider possible security implications associated with the subprocess module.
   [sast] B603  LOW/HIGH confidence  gate/tools.py:122  subprocess call - check for execution of untrusted input.
   [sast] B404  LOW/HIGH confidence  scripts/gate_changes.py:23  Consider possible security implications associated with the subprocess module.
   [sast] B603  LOW/HIGH confidence  scripts/gate_changes.py:42  subprocess call - check for execution of untrusted input.
-  [sast] B404  LOW/HIGH confidence  tests/test_bypasses.py:10  Consider possible security implications associated with the subprocess module.
-  [sast] B603  LOW/HIGH confidence  tests/test_bypasses.py:34  subprocess call - check for execution of untrusted input.
-  [sast] B603  LOW/HIGH confidence  tests/test_bypasses.py:207  subprocess call - check for execution of untrusted input.
+  [sast] B404  LOW/HIGH confidence  tests/test_bypasses.py:11  Consider possible security implications associated with the subprocess module.
+  [sast] B603  LOW/HIGH confidence  tests/test_bypasses.py:35  subprocess call - check for execution of untrusted input.
+  [sast] B603  LOW/HIGH confidence  tests/test_bypasses.py:208  subprocess call - check for execution of untrusted input.
   [sast] B105  LOW/MEDIUM confidence  tests/test_parsers.py:26  Possible hardcoded password: 'REDACTED'
+  [sast] B404  LOW/HIGH confidence  tests/test_workflow_and_ruleset.py:9  Consider possible security implications associated with the subprocess module.
+  [sast] B603  LOW/HIGH confidence  tests/test_workflow_and_ruleset.py:400  subprocess call - check for execution of untrusted input.
+  [sast] B603  LOW/HIGH confidence  tests/test_workflow_and_ruleset.py:408  subprocess call - check for execution of untrusted input.
 
 Findings: accepted by exception: 0
 

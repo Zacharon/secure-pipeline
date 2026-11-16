@@ -6,6 +6,7 @@ the gate has to fail (or error) where it used to pass.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -250,8 +251,9 @@ def test_program_lookup_ignores_the_current_directory(tmp_path, monkeypatch):
     """Before: shutil.which on Windows found .\git.exe in the current directory (the scanned tree)."""
     from gate import tools
 
-    (tmp_path / "git.exe").write_bytes(b"x")
-    (tmp_path / "git").write_bytes(b"x")
+    for name in ("git.exe", "git"):
+        (tmp_path / name).write_bytes(b"x")
+        os.chmod(tmp_path / name, 0o700)  # executable, so only the lookup rule can reject it
     monkeypatch.chdir(tmp_path)
     assert tools.which("git", ["", ".", "relative/dir"]) is None
     assert tools.which("git", [str(tmp_path)]) is not None  # an absolute entry is still searched
@@ -351,3 +353,70 @@ def test_dangerous_environment_variables_have_no_effect(monkeypatch, scanners):
     monkeypatch.setenv("PYTHONPATH", str(FIXTURE))  # holds the fake bandit.py
     result = run_control(FIXTURE, ("secrets", "sast", "sca", "iac"))
     assert {row["stage"]: row["control"] for row in result["stages"]} == {s: "CAUGHT" for s in ("secrets", "sast", "sca", "iac")}
+
+
+# --- round 4 ---------------------------------------------------------------------
+
+
+def test_inline_ignore_with_a_tab_inside_the_word():
+    """Reviewer case: Trivy splits on single spaces, so a tab stays inside the word and the
+    `ignore` pair is still found. A split on all whitespace used to miss it."""
+    from gate.exceptions import inline_ignore_rules
+
+    assert inline_ignore_rules("# " + PREFIX + "foo:\t:ignore:DS-0002") == ["DS-0002"]
+
+
+def test_large_file_is_read_not_skipped(tmp_path):
+    """Before: files over 5 MB were skipped. A 5.5 MB Dockerfile with an inline ignore at the end."""
+    filler = ("# padding line for a large file\n" * 180_000).encode()
+    (tmp_path / "Dockerfile").write_bytes(b"FROM alpine:3.20\n" + filler + ("# " + PREFIX + "ignore:DS-0005\nADD . /srv\n").encode())
+    assert (tmp_path / "Dockerfile").stat().st_size > 5_500_000
+    status, rules, _ = stage(tmp_path, "policy")
+    assert status == "FAIL" and rules == {"inline-ignore"}
+
+
+def test_unreadable_file_is_an_error(tmp_path, monkeypatch):
+    import builtins
+
+    import gate.exceptions as exceptions
+
+    (tmp_path / "Dockerfile").write_text("FROM alpine:3.20\n", encoding="utf-8")
+
+    def refuse(path, *args, **kwargs):
+        if str(path).endswith("Dockerfile"):
+            raise PermissionError(13, "Permission denied")
+        return builtins.open(path, *args, **kwargs)
+
+    monkeypatch.setattr(exceptions, "open", refuse, raising=False)
+    status, _, detail = stage(tmp_path, "policy")
+    assert status == "ERROR" and "could not read Dockerfile" in detail
+
+
+def test_iac_scan_uses_a_fresh_cache_and_no_cache_variables(tmp_path, monkeypatch, policy, stub_scanners):
+    seen = {}
+    monkeypatch.setenv("TRIVY_CACHE_DIR", str(tmp_path / "shared"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
+
+    def run(command, cwd, timeout=1500, env=None):
+        seen["command"], seen["env"] = command, env
+        cache = Path(command[command.index("--cache-dir") + 1])
+        seen["cache_empty"] = cache.is_dir() and not any(cache.iterdir())
+        return completed(1, stderr="stop")
+
+    monkeypatch.setattr(scanners, "run", run)
+    with pytest.raises(ScanError):
+        scanners.scan_iac(tmp_path, policy)
+    assert seen["cache_empty"] and "--skip-check-update" in seen["command"]
+    assert not {"TRIVY_CACHE_DIR", "XDG_CACHE_HOME"} & {key.upper() for key in seen["env"]}
+
+
+@pytest.mark.scanners
+def test_planted_checks_bundle_in_a_cache_has_no_effect(tmp_path, monkeypatch, scanners):
+    """Before: a cache holding policy/content with one empty rule made Trivy run no IaC checks at all."""
+    for cache in (tmp_path / "trivy", tmp_path / "xdg" / "trivy"):
+        (cache / "policy" / "content").mkdir(parents=True)
+        (cache / "policy" / "content" / "x.rego").write_text("package user.nothing\n", encoding="utf-8")
+    monkeypatch.setenv("TRIVY_CACHE_DIR", str(tmp_path / "trivy"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
+    row = run_control(FIXTURE, ("iac",))["stages"][0]
+    assert row["control"] == "CAUGHT" and "DS-0002" in row["flagged"]
