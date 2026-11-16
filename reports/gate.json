@@ -70,7 +70,7 @@
       "status": "PASS",
       "detail": "no finding fails the build",
       "inputs": [
-        "28 Python files",
+        "29 Python files",
         "rule(s) B101 skipped by policy"
       ],
       "counts": {

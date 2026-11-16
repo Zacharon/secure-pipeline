@@ -16,7 +16,7 @@ Verdict: PASS
 [policy] scanned: security/policy.toml, security/exceptions.toml, .github/rulesets/main.json
 [workflow] scanned: .github/workflows/security-gate.yml
 [secrets] scanned: working tree, git history
-[sast] scanned: 28 Python files, rule(s) B101 skipped by policy
+[sast] scanned: 29 Python files, rule(s) B101 skipped by policy
 [sca] scanned: fixtures/insecure/requirements.txt (findings excluded by policy), requirements-dev.txt, requirements.txt
 [iac] scanned: Dockerfile, fixtures/insecure/Dockerfile (findings excluded by policy)
 [image] NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.

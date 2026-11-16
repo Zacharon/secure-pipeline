@@ -33,6 +33,7 @@ say what was not run; no compliance claims.
 | One exception route (`security/exceptions.toml`) with reason, owner, expiry; 90-day cap; scanner-native ignores disabled and their files treated as findings | `.trivyignore`, `# nosec`, `gitleaks:allow` | Those have no reason and never expire. |
 | Negative control as a first-class command (`python -m gate control`) with required finding ids per stage in `fixtures/insecure/expected.toml` | Only assert "exit code non-zero" | A stage can fail for the wrong reason (a crash, a different finding). Requiring named ids makes "caught" mean something. |
 | The fixture is excluded by path after scanning, with a counted, printed effect | Scanner `--skip-dirs` / exclude flags | Scanner-side excludes are invisible in the output. This way every report says how many findings the exclusion dropped, and a test asserts they are all under `fixtures/insecure/`. |
+| Mutation tests on a copy of the real service (`tests/test_mutations.py`) | Rely on the fixture alone | The fixture is under an excluded path, so it does not prove the main scan path fails. These do. |
 | A stage with nothing to scan is an ERROR | Treat as PASS | An empty scan is the most common way a security job goes green without checking anything. |
 | Matrix job for the six tree stages, separate jobs for image, negative control and tests | Seven hand-written jobs; a composite action | Each stage still gets its own check (`gate / sca` and so on), with one copy of the steps. A composite action would have needed its own pin checking and Dependabot directory. |
 | Gate writes SARIF itself | Each scanner's SARIF output | Code scanning then shows the gate's decision: failing findings as errors, reported-only as warnings, exceptions as suppressions with their reason. |
@@ -194,6 +195,7 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | Fixture `.trivyignore` and invalid exceptions hide nothing | `python -m pytest tests/test_negative_control.py -q -k hide_nothing` |
 | Scanner ignore files are findings | `python -m gate control --stage policy` (look for `suppression-file`) |
 | A control that passes, or fails for another reason, is MISSED | `python -m pytest tests/test_engine.py -q -k control` |
+| Breaking the real service fails the matching stage; the unmodified copy passes | `python -m pytest tests/test_mutations.py -q` |
 | The only path exclusion is `fixtures/insecure`, and it only drops fixture findings | `python -m pytest -q -k "path_exclusion"` |
 | Base-image table and package list | `python demo.py --base-images` (needs network access to Docker Hub) |
 | Required-checks table; ruleset names only checks the workflow defines, and all of them | `python -m pytest tests/test_workflow_and_ruleset.py -q` and `python -m gate run --stage policy` |

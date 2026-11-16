@@ -139,6 +139,13 @@ work: it ships a `.trivyignore` listing its own CVEs, and invalid
 exceptions (expired, unexplained, undated) naming its own findings. All of
 those findings still fail the gate.
 
+The fixture sits under an excluded path, so there is a second check on the
+main scan path. `tests/test_mutations.py` copies the real service, breaks it
+one way at a time (a vulnerable pin, the `USER` line removed, a `shell=True`
+call, a hardcoded key, a `# nosec` comment on the shell call) and requires the
+matching stage to fail. The unmodified copy has to pass. This is the closest
+local stand-in for a pull request that should be blocked.
+
 Full output is committed, so you can read it without running anything:
 
 | File | What it is |
