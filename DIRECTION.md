@@ -169,7 +169,7 @@ logic, which the new tests exercise without changes to its decisions.
     because the reports are clean. Caught by printing the pattern. The pattern
     is now a named constant with its own test of what it must and must not
     match.
-14. **A rename half-happened.** `scripts/install_tools.py` was renamed to
+14. **A rename half-happened.** The scanner installer script was renamed to
     `install_scanners.py` with a command whose failure was swallowed, so every
     reference was updated and the file was not. The next directory listing
     showed it. Fixed before any test ran against the broken state.
