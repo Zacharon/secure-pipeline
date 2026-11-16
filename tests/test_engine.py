@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import dataclasses
-
 import pytest
 from conftest import FIXTURE, REPO_ROOT, TODAY
 
 import gate.engine as engine
 from gate.engine import evaluate, run_control, run_gate, run_stage
-from gate.model import BELOW_THRESHOLD, ERROR, FAIL, GATING, NOT_RUN, PASS, PATH_EXCLUDED, UNFIXED, Finding
+from gate.exceptions import ExceptionEntry
+from gate.model import BELOW_THRESHOLD, ERROR, EXCEPTED, FAIL, GATING, NOT_RUN, PASS, PATH_EXCLUDED, Finding
 from gate.scanners import ScanError, ScanOutput
 
 
@@ -22,19 +21,26 @@ def dispositions(stage, findings, policy):
     return [finding.disposition for finding in kept]
 
 
-def test_high_and_critical_fail_the_build_and_lower_severities_do_not(policy):
-    findings = [vuln("CRITICAL"), vuln("HIGH"), vuln("MEDIUM"), vuln("LOW"), vuln("UNKNOWN")]
-    assert dispositions("sca", findings, policy) == [GATING, GATING, BELOW_THRESHOLD, BELOW_THRESHOLD, BELOW_THRESHOLD]
+def test_high_critical_and_unrated_fail_the_build_and_lower_severities_do_not(policy):
+    findings = [vuln("CRITICAL"), vuln("HIGH"), vuln("UNKNOWN"), vuln("MEDIUM"), vuln("LOW")]
+    assert dispositions("sca", findings, policy) == [GATING, GATING, GATING, BELOW_THRESHOLD, BELOW_THRESHOLD]
 
 
-def test_unfixed_vulnerability_is_reported_only_by_default(policy):
-    assert dispositions("sca", [vuln("CRITICAL", fixed="")], policy) == [UNFIXED]
-    assert dispositions("image", [vuln("HIGH", fixed="", stage="image")], policy) == [UNFIXED]
+def test_unfixed_vulnerability_fails_the_build(policy):
+    """Round-2 review: unfixed HIGH and CRITICAL used to be reported only."""
+    kept, _ = evaluate("sca", [vuln("CRITICAL", fixed="")], policy, [])
+    assert kept[0].disposition == GATING and kept[0].note == "no fixed version published"
+    assert dispositions("image", [vuln("HIGH", fixed="", stage="image")], policy) == [GATING]
 
 
-def test_unfixed_vulnerability_fails_when_the_policy_says_fail(policy):
-    strict = dataclasses.replace(policy, unfixed="fail")
-    assert dispositions("sca", [vuln("CRITICAL", fixed="")], strict) == [GATING]
+def test_unfixed_vulnerability_can_be_accepted_only_by_a_dated_exception(policy):
+    entry = ExceptionEntry(
+        stage="sca", id="CVE-CRITICAL", reason="No fix exists; the parser is never fed untrusted input.",
+        owner="service owner", expires=TODAY,
+    )
+    assert dispositions("sca", [vuln("CRITICAL", fixed="")], policy) == [GATING]
+    kept, _ = evaluate("sca", [vuln("CRITICAL", fixed="")], policy, [entry])
+    assert kept[0].disposition == EXCEPTED
 
 
 def test_unfixed_rule_does_not_apply_to_misconfigurations(policy):
@@ -42,12 +48,21 @@ def test_unfixed_rule_does_not_apply_to_misconfigurations(policy):
     assert dispositions("iac", [finding], policy) == [GATING]
 
 
-def test_sast_medium_fails_only_at_medium_confidence_or_higher(policy):
+def test_sast_high_fails_at_any_confidence_and_medium_needs_medium_confidence(policy):
+    """Round-2 review: a HIGH at LOW confidence used to be reported only."""
+
     def bandit(severity, confidence):
         return Finding(stage="sast", rule_id="B301", title="x", severity=severity, confidence=confidence, path="app/x.py", line=1)
 
-    findings = [bandit("MEDIUM", "HIGH"), bandit("MEDIUM", "MEDIUM"), bandit("HIGH", "LOW"), bandit("LOW", "HIGH")]
-    assert dispositions("sast", findings, policy) == [GATING, GATING, BELOW_THRESHOLD, BELOW_THRESHOLD]
+    findings = [
+        bandit("HIGH", "LOW"),
+        bandit("HIGH", "HIGH"),
+        bandit("MEDIUM", "HIGH"),
+        bandit("MEDIUM", "MEDIUM"),
+        bandit("MEDIUM", "LOW"),
+        bandit("LOW", "HIGH"),
+    ]
+    assert dispositions("sast", findings, policy) == [GATING, GATING, GATING, GATING, BELOW_THRESHOLD, BELOW_THRESHOLD]
 
 
 def test_any_finding_stage_fails_on_everything(policy):
@@ -63,6 +78,19 @@ def test_path_excluded_finding_is_counted_but_does_not_fail(policy):
 def test_finding_in_a_local_only_directory_is_dropped(policy):
     kept, _ = evaluate("secrets", [Finding(stage="secrets", rule_id="k", title="x", path=".venv/lib/x.py")], policy, [])
     assert kept == []
+
+
+def test_finding_in_a_tracked_file_under_a_local_only_directory_is_kept(policy):
+    finding = Finding(stage="secrets", rule_id="k", title="x", path="out/tracked_secret.py", line=8)
+    kept, _ = evaluate("secrets", [finding], policy, [], frozenset({"out/tracked_secret.py"}))
+    assert [f.disposition for f in kept] == [GATING]
+
+
+@pytest.mark.parametrize("severity", ["SEVERE", "", "N/A"])
+def test_finding_with_a_severity_the_policy_cannot_judge_is_an_error(policy, monkeypatch, severity):
+    monkeypatch.setattr(engine, "_scan", fake_scan({"sca": [vuln(severity)]}))
+    result = run_stage("sca", REPO_ROOT, policy, [], [])
+    assert result.status == ERROR and "cannot judge" in result.detail
 
 
 def fake_scan(findings_by_stage):

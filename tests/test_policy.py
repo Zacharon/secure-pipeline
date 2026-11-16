@@ -18,8 +18,9 @@ def raw() -> dict:
     return copy.deepcopy(tomllib.loads(POLICY_FILE.read_text(encoding="utf-8")))
 
 
-def test_default_gate_fails_on_high_and_critical(policy):
-    assert policy.fail_on == ("CRITICAL", "HIGH")
+def test_default_gate_fails_on_high_critical_and_unrated(policy):
+    assert policy.fail_on == ("CRITICAL", "HIGH", "UNKNOWN")
+    assert policy.unfixed == "fail"
     for stage in ("sast", "sca", "iac", "image"):
         assert {"CRITICAL", "HIGH"} <= set(policy.stages[stage].fail_on)
 
@@ -30,14 +31,14 @@ def test_stages_without_a_severity_scale_fail_on_any_finding(policy):
 
 
 def test_sast_also_fails_on_medium(policy):
-    assert policy.stages["sast"].fail_on == ("CRITICAL", "HIGH", "MEDIUM")
+    assert policy.stages["sast"].fail_on == ("CRITICAL", "HIGH", "MEDIUM", "UNKNOWN")
     assert policy.stages["sast"].min_confidence == "MEDIUM"
 
 
-@pytest.mark.parametrize("fail_on", [["CRITICAL"], ["HIGH"], ["MEDIUM", "LOW"]])
-def test_policy_that_drops_high_or_critical_is_refused(raw, fail_on):
+@pytest.mark.parametrize("fail_on", [["CRITICAL"], ["HIGH"], ["MEDIUM", "LOW"], ["CRITICAL", "HIGH"]])
+def test_policy_that_drops_high_critical_or_unknown_is_refused(raw, fail_on):
     raw["gate"]["fail_on"] = fail_on
-    with pytest.raises(PolicyError, match="must include CRITICAL and HIGH"):
+    with pytest.raises(PolicyError, match="must include CRITICAL, HIGH, UNKNOWN"):
         parse_policy(raw)
 
 
@@ -65,9 +66,11 @@ def test_a_stage_cannot_be_removed(raw):
         parse_policy(raw)
 
 
-def test_unfixed_must_be_report_or_fail(raw):
-    raw["gate"]["unfixed"] = "ignore"
-    with pytest.raises(PolicyError, match="unfixed"):
+@pytest.mark.parametrize("value", ["report", "ignore"])
+def test_unfixed_must_be_fail(raw, value):
+    """Round-2 review: `report` let an unfixed CRITICAL through with no exception."""
+    raw["gate"]["unfixed"] = value
+    with pytest.raises(PolicyError, match="exceptions.toml"):
         parse_policy(raw)
 
 

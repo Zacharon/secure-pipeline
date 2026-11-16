@@ -114,10 +114,35 @@ def test_scanner_native_ignore_files_are_findings(tmp_path):
     assert {f.rule_id for f in found} == {"suppression-file"}
 
 
-def test_this_repository_has_no_exceptions_and_no_ignore_files(policy):
-    data = tomllib.loads((REPO_ROOT / "security" / "exceptions.toml").read_text(encoding="utf-8"))
-    assert data == {}
-    assert find_suppression_files(REPO_ROOT) == []
+def test_scanner_config_files_in_subdirectories_are_findings(tmp_path):
+    """Round-2 review: only root-level files were checked, and Bandit reads a nested .bandit."""
+    nested = ["docs/.bandit", "a/b/trivy.yaml", "a/.gitleaks.toml", "web/.semgrepignore", "sub/.github/actionlint.yml"]
+    for relative in [*nested, "notes/actionlint.yml", ".venv/lib/.bandit"]:
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_text("x\n", encoding="utf-8")
+    found = find_suppression_files(tmp_path, (".venv", ".git"))
+    # actionlint only reads its config from a .github directory; .venv is local-only and not walked
+    assert [f.path for f in found] == sorted(nested)
+
+
+def test_real_exception_register_has_no_invalid_entries(policy):
+    """The register may hold entries; it may not hold invalid ones."""
+    valid, problems = load_exceptions(REPO_ROOT, policy, TODAY)
+    assert problems == [], [p.title for p in problems]
+    assert all(entry.reason and entry.owner for entry in valid)
+
+
+def test_register_with_only_comments_is_valid_and_empty(policy, tmp_path):
+    (tmp_path / "security").mkdir()
+    (tmp_path / "security" / "exceptions.toml").write_text("# nothing accepted\n", encoding="utf-8")
+    assert load_exceptions(tmp_path, policy, TODAY) == ([], [])
+    assert tomllib.loads((tmp_path / "security" / "exceptions.toml").read_text(encoding="utf-8")) == {}
+
+
+def test_only_ignore_files_in_this_repository_are_in_the_excluded_fixture(policy):
+    found = find_suppression_files(REPO_ROOT, policy.local_only_dirs)
+    assert found, "the fixture ships ignore files; the walk should see them"
+    assert all(policy.excluded_by(f.path) for f in found), [f.path for f in found]
 
 
 def test_every_fixture_exception_is_rejected(policy):

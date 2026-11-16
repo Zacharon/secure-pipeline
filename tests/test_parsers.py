@@ -1,10 +1,21 @@
-"""Scanner output parsing and SARIF writing, without running a scanner."""
+"""Scanner output parsing and SARIF writing, without running a scanner.
+
+The valid examples copy the field names of real reports from the pinned
+versions. Every malformed case must raise ScanError, which makes the stage
+an ERROR. None of them may come back as an empty, passing list.
+"""
 
 from __future__ import annotations
+
+import copy
+
+import pytest
 
 from gate.model import BELOW_THRESHOLD, EXCEPTED, GATING, PATH_EXCLUDED, Finding, StageResult
 from gate.sarif import build_sarif
 from gate.scanners import (
+    ScanError,
+    actionlint_findings,
     parse_actionlint,
     parse_bandit,
     parse_gitleaks,
@@ -12,13 +23,41 @@ from gate.scanners import (
     parse_trivy_vulnerabilities,
 )
 
+GITLEAKS = [{"RuleID": "generic-api-key", "Description": "Detected a Generic API Key.", "File": "a\\settings.py", "StartLine": 8, "Secret": "REDACTED", "Commit": ""}]
+BANDIT = {
+    "errors": [],
+    "metrics": {"_totals": {}, ".\\app.py": {}},
+    "results": [{"test_id": "B602", "issue_text": " shell=True ", "issue_severity": "HIGH", "issue_confidence": "HIGH", "filename": ".\\app.py", "line_number": 13}],
+}
+TRIVY_VULN = {
+    "SchemaVersion": 2,
+    "Results": [
+        {"Target": "requirements.txt", "Class": "lang-pkgs", "Type": "pip", "Vulnerabilities": [
+            {"VulnerabilityID": "CVE-1", "Severity": "CRITICAL", "PkgName": "waitress", "InstalledVersion": "2.1.2", "FixedVersion": "3.0.1", "Title": "t"},
+            {"VulnerabilityID": "CVE-2", "Severity": "HIGH", "PkgName": "waitress", "InstalledVersion": "2.1.2"},
+        ]},
+        {"Target": "Dockerfile", "Class": "config", "Type": "dockerfile", "Misconfigurations": [{"ID": "DS-0002", "Status": "FAIL", "Severity": "HIGH"}]},
+        {"Target": "requirements-dev.txt", "Class": "lang-pkgs", "Type": "pip"},
+    ],
+}
+TRIVY_CONFIG = {
+    "SchemaVersion": 2,
+    "Results": [{"Target": "Dockerfile", "Class": "config", "Type": "dockerfile", "Misconfigurations": [
+        {"ID": "DS-0002", "Status": "FAIL", "Severity": "HIGH", "Title": "root", "CauseMetadata": {"StartLine": 0}},
+        {"ID": "DS-0001", "Status": "PASS", "Severity": "MEDIUM", "Title": "latest tag"},
+    ]}],
+}
+ACTIONLINT = [{"message": "bad thing. see https://example.invalid/docs for more", "filepath": ".github\\workflows\\x.yml", "line": 17, "column": 3, "kind": "expression"}]
+
+
+# --- valid reports -----------------------------------------------------------
+
 
 def test_parse_gitleaks_keeps_rule_file_and_line_but_no_secret_value():
-    data = [{"RuleID": "generic-api-key", "Description": "Detected a Generic API Key.", "File": "a\\settings.py", "StartLine": 8, "Secret": "REDACTED", "Commit": ""}]
-    (finding,) = parse_gitleaks(data, "working tree")
+    (finding,) = parse_gitleaks(GITLEAKS, "working tree")
     assert (finding.rule_id, finding.path, finding.line) == ("generic-api-key", "a/settings.py", 8)
     assert "REDACTED" not in str(finding.to_dict())
-    assert parse_gitleaks(None, "working tree") == []
+    assert parse_gitleaks([], "working tree") == []
 
 
 def test_parse_gitleaks_names_the_commit_for_history_findings():
@@ -27,41 +66,139 @@ def test_parse_gitleaks_names_the_commit_for_history_findings():
 
 
 def test_parse_bandit():
-    data = {"results": [{"test_id": "B602", "issue_text": " shell=True ", "issue_severity": "high", "issue_confidence": "High", "filename": ".\\app.py", "line_number": 13}]}
-    (finding,) = parse_bandit(data)
+    files, (finding,) = parse_bandit(BANDIT)
+    assert files == ["app.py"]
     assert (finding.rule_id, finding.severity, finding.confidence, finding.path, finding.line) == ("B602", "HIGH", "HIGH", "app.py", 13)
 
 
 def test_parse_trivy_vulnerabilities_reads_fixed_version_and_skips_other_classes():
-    data = {
-        "Results": [
-            {"Target": "requirements.txt", "Class": "lang-pkgs", "Vulnerabilities": [
-                {"VulnerabilityID": "CVE-1", "Severity": "CRITICAL", "PkgName": "waitress", "InstalledVersion": "2.1.2", "FixedVersion": "3.0.1", "Title": "t"},
-                {"VulnerabilityID": "CVE-2", "Severity": "HIGH", "PkgName": "waitress", "InstalledVersion": "2.1.2"},
-            ]},
-            {"Target": "Dockerfile", "Class": "config", "Misconfigurations": [{"ID": "DS-0002", "Status": "FAIL"}]},
-            {"Target": "requirements-dev.txt", "Class": "lang-pkgs"},
-        ]
-    }
-    targets, findings = parse_trivy_vulnerabilities(data, "sca")
+    targets, findings = parse_trivy_vulnerabilities(TRIVY_VULN, "sca")
     assert targets == ["requirements.txt", "requirements-dev.txt"]
     assert [(f.rule_id, f.fixed_version) for f in findings] == [("CVE-1", "3.0.1"), ("CVE-2", "")]
-    assert parse_trivy_vulnerabilities({"Results": None}, "sca") == ([], [])
+    assert parse_trivy_vulnerabilities({"SchemaVersion": 2, "Results": None}, "sca") == ([], [])
 
 
 def test_parse_trivy_misconfigurations_keeps_failures_only():
-    data = {"Results": [{"Target": "Dockerfile", "Class": "config", "Misconfigurations": [
-        {"ID": "DS-0002", "Status": "FAIL", "Severity": "HIGH", "Title": "root", "CauseMetadata": {"StartLine": 0}},
-        {"ID": "DS-0001", "Status": "PASS", "Severity": "MEDIUM", "Title": "latest tag"},
-    ]}]}
-    targets, findings = parse_trivy_misconfigurations(data)
+    targets, findings = parse_trivy_misconfigurations(TRIVY_CONFIG)
     assert targets == ["Dockerfile"] and [f.rule_id for f in findings] == ["DS-0002"]
 
 
+def test_trivy_exception_status_is_kept_as_a_finding():
+    data = copy.deepcopy(TRIVY_CONFIG)
+    data["Results"][0]["Misconfigurations"][0]["Status"] = "EXCEPTION"
+    assert [f.rule_id for f in parse_trivy_misconfigurations(data)[1]] == ["DS-0002"]
+
+
 def test_parse_actionlint():
-    data = [{"message": "bad thing. see https://example.invalid/docs for more", "filepath": ".github\\workflows\\x.yml", "line": 17, "kind": "expression"}]
-    (finding,) = parse_actionlint(data)
+    (finding,) = parse_actionlint(ACTIONLINT)
     assert (finding.rule_id, finding.path, finding.line, finding.title) == ("actionlint-expression", ".github/workflows/x.yml", 17, "bad thing.")
+
+
+# --- malformed reports (round-2 review: these used to pass) ------------------
+
+
+def broken(base, change):
+    data = copy.deepcopy(base)
+    change(data)
+    return data
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {},  # an object instead of the documented array
+        None,
+        [{"File": "x.py", "StartLine": 1}],  # no RuleID
+        [{"RuleID": "r", "File": "x.py", "StartLine": "1"}],  # line as text
+        [{"RuleID": "r", "File": "", "StartLine": 1}],
+    ],
+    ids=["object", "null", "no-rule", "line-as-text", "empty-file"],
+)
+def test_malformed_gitleaks_report_is_an_error(data):
+    with pytest.raises(ScanError):
+        parse_gitleaks(data, "working tree")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d.pop("results"),
+        lambda d: d.pop("metrics"),
+        lambda d: d["metrics"].pop("_totals"),
+        lambda d: d["results"][0].update(issue_severity="CRITICAL"),  # Bandit has no CRITICAL
+        lambda d: d["results"][0].update(issue_severity="UNDEFINED"),
+        lambda d: d["results"][0].pop("issue_severity"),
+        lambda d: d["results"][0].update(issue_confidence=""),
+        lambda d: d["results"][0].update(test_id="nosec"),
+        lambda d: d["results"][0].update(line_number=None),
+        lambda d: d["errors"].append({"filename": "./bad.py", "reason": "syntax error"}),
+    ],
+    ids=["no-results", "no-metrics", "no-totals", "critical", "undefined", "no-severity", "no-confidence", "bad-id", "no-line", "parse-error"],
+)
+def test_malformed_bandit_report_is_an_error(change):
+    with pytest.raises(ScanError):
+        parse_bandit(broken(BANDIT, change))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d.pop("SchemaVersion"),
+        lambda d: d.update(SchemaVersion=1),
+        lambda d: d.update(Results={}),
+        lambda d: d["Results"].__setitem__(0, {"Class": "lang-pkgs"}),  # only a Class: no Target, no Type
+        lambda d: d["Results"][0].update(Target=""),
+        lambda d: d["Results"][0].update(Vulnerabilities={}),
+        lambda d: d["Results"][0]["Vulnerabilities"][0].update(Severity="SEVERE"),
+        lambda d: d["Results"][0]["Vulnerabilities"][0].pop("Severity"),
+        lambda d: d["Results"][0]["Vulnerabilities"][0].pop("VulnerabilityID"),
+        lambda d: d["Results"][0]["Vulnerabilities"][0].update(FixedVersion=3),
+    ],
+    ids=["no-schema", "old-schema", "results-object", "class-only", "empty-target", "vulns-object", "bad-severity", "no-severity", "no-id", "fixed-as-number"],
+)
+def test_malformed_trivy_vulnerability_report_is_an_error(change):
+    with pytest.raises(ScanError):
+        parse_trivy_vulnerabilities(broken(TRIVY_VULN, change), "sca")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d["Results"][0]["Misconfigurations"][0].update(Status="SKIPPED"),
+        lambda d: d["Results"][0]["Misconfigurations"][0].pop("Status"),
+        lambda d: d["Results"][0]["Misconfigurations"][0].update(Severity="severe"),
+        lambda d: d["Results"][0]["Misconfigurations"][0].pop("ID"),
+    ],
+    ids=["unknown-status", "no-status", "bad-severity", "no-id"],
+)
+def test_malformed_trivy_config_report_is_an_error(change):
+    with pytest.raises(ScanError):
+        parse_trivy_misconfigurations(broken(TRIVY_CONFIG, change))
+
+
+@pytest.mark.parametrize("data", [{}, [{"message": "m", "filepath": "x.yml", "kind": "k"}], [{"message": "m", "filepath": "x.yml", "line": "1", "kind": "k"}]], ids=["object", "no-line", "line-as-text"])
+def test_malformed_actionlint_report_is_an_error(data):
+    with pytest.raises(ScanError):
+        parse_actionlint(data)
+
+
+def test_actionlint_exit_codes_are_checked_against_the_report():
+    import json
+
+    assert actionlint_findings(0, "[]") == []
+    assert len(actionlint_findings(1, json.dumps(ACTIONLINT))) == 1
+    for code, stdout, message in [
+        (1, "", "without a JSON report"),  # problems found, but nothing printed
+        (1, "[]", "reported none"),
+        (0, json.dumps(ACTIONLINT), "reported some"),
+        (2, "[]", "exit 2"),  # invalid command line
+        (3, "[]", "exit 3"),  # fatal error
+    ]:
+        with pytest.raises(ScanError, match=message):
+            actionlint_findings(code, stdout)
+
+
+# --- SARIF ---------------------------------------------------------------------
 
 
 def test_sarif_levels_follow_the_gate_decision():

@@ -11,18 +11,22 @@ import yaml
 from conftest import REPO_ROOT
 
 from gate.ruleset import (
+    GATE_PATHS,
     RulesetError,
     check_ruleset,
+    codeowners_patterns,
+    owned,
     find_ruleset_problems,
     job_check_names,
     required_contexts,
     schema_errors,
     workflow_check_names,
 )
-from gate.scanners import check_workflow_text
+from gate.scanners import check_workflow_jobs, check_workflow_text
 
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security-gate.yml"
 RULESET = REPO_ROOT / ".github" / "rulesets" / "main.json"
+CODEOWNERS = (REPO_ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
 GITHUB_ACTIONS_APP_ID = 15368
 
 
@@ -176,8 +180,8 @@ def test_required_checks_must_come_from_github_actions(ruleset):
     assert all(check["integration_id"] == GITHUB_ACTIONS_APP_ID for check in checks)
 
 
-def checked(ruleset):
-    return rule_ids(check_ruleset("main.json", ruleset, workflow_check_names(REPO_ROOT)))
+def checked(ruleset, codeowners=CODEOWNERS):
+    return rule_ids(check_ruleset("main.json", ruleset, workflow_check_names(REPO_ROOT), codeowners))
 
 
 def test_ruleset_naming_a_check_the_workflow_does_not_define_is_a_finding(ruleset):
@@ -189,7 +193,7 @@ def test_ruleset_naming_a_check_the_workflow_does_not_define_is_a_finding(rulese
 def test_renaming_a_workflow_job_breaks_the_ruleset_check(ruleset):
     names = dict(workflow_check_names(REPO_ROOT))
     names["security tests"] = names.pop("tests")
-    found = check_ruleset("main.json", ruleset, names)
+    found = check_ruleset("main.json", ruleset, names, CODEOWNERS)
     assert rule_ids(found) == ["ruleset-job-not-required", "ruleset-unknown-check"]
 
 
@@ -210,6 +214,93 @@ def test_weakened_ruleset_is_a_finding(ruleset):
     other_branch = copy.deepcopy(ruleset)
     other_branch["conditions"]["ref_name"]["include"] = ["refs/heads/release"]
     assert checked(other_branch) == ["ruleset-not-enforced"]
+
+
+# --- the gate judging its own changes (threat-model F-SP-1) ---------------------
+
+
+def test_ruleset_requires_code_owner_review_with_zero_approvals(ruleset):
+    params = next(r for r in ruleset["rules"] if r["type"] == "pull_request")["parameters"]
+    assert params["require_code_owner_review"] is True
+    assert params["required_approving_review_count"] == 0  # a solo maintainer cannot approve their own PR
+
+
+def test_turning_off_code_owner_review_is_a_finding(ruleset):
+    params = next(r for r in ruleset["rules"] if r["type"] == "pull_request")["parameters"]
+    params["require_code_owner_review"] = False
+    assert checked(ruleset) == ["ruleset-no-code-owner-review"]
+
+
+def test_every_file_the_gate_reads_has_a_code_owner():
+    patterns = codeowners_patterns(CODEOWNERS)
+    assert [path for path in GATE_PATHS if not owned(path, patterns)] == []
+    assert all((REPO_ROOT / path).is_file() for path in GATE_PATHS), "GATE_PATHS names a file that does not exist"
+
+
+def test_missing_or_partial_codeowners_is_a_finding(ruleset):
+    assert checked(ruleset, None) == ["codeowners-missing"]
+    without_gate = "\n".join(line for line in CODEOWNERS.splitlines() if not line.startswith("/gate/"))
+    assert checked(ruleset, without_gate) == ["codeowners-gap"]
+
+
+def test_codeowners_matching():
+    patterns = ["/gate/", "/requirements*", "/scripts/install_scanners.py", "*.toml"]
+    assert owned("gate/engine.py", patterns) and owned("gate/sub/x.py", patterns)
+    assert owned("requirements-dev.txt", patterns) and owned("scripts/install_scanners.py", patterns)
+    assert owned("deep/dir/policy.toml", patterns)
+    assert not owned("app/gate/x.py", patterns) and not owned("gateway/x.py", patterns)
+    assert not owned("scripts/readme_tables.py", patterns) and not owned("docs/requirements.md", patterns)
+    assert codeowners_patterns("# comment\n/gate/ @owner\n/unowned\n\n") == ["/gate/"]
+
+
+def test_gate_changes_lists_only_owned_files():
+    import gate_changes
+
+    changed = ["app/server.py", "gate/engine.py", "security/policy.toml", "README.md", ".github/workflows/security-gate.yml"]
+    assert gate_changes.gate_files(changed, CODEOWNERS) == [".github/workflows/security-gate.yml", "gate/engine.py", "security/policy.toml"]
+    assert "edits the gate itself" in gate_changes.summary("origin/main", ["gate/engine.py"])
+    assert "none of the gate" in gate_changes.summary("origin/main", [])
+
+
+def test_gate_changes_runs_on_a_pull_request_policy_job_only(workflow):
+    step = next(s for s in workflow["jobs"]["gate"]["steps"] if s.get("name") == "Note changes to the gate itself")
+    assert "github.event_name == 'pull_request'" in step["if"] and "matrix.stage == 'policy'" in step["if"]
+    assert step["env"] == {"BASE_REF": "${{ github.base_ref }}"} and "${{" not in step["run"]
+    checkout = next(s for s in workflow["jobs"]["gate"]["steps"] if s.get("uses", "").startswith("actions/checkout@"))
+    assert checkout["with"]["fetch-depth"] == 0  # the base branch must be fetched for the diff
+
+
+# --- steps and jobs that cannot fail (threat-model F-SP-2) ---------------------
+
+
+@pytest.mark.parametrize(
+    "line, rule",
+    [
+        ("        continue-on-error: true", "continue-on-error"),
+        ("    continue-on-error: ${{ matrix.experimental }}", "continue-on-error"),
+        ("      - run: ./scan.sh || true", "error-swallowed"),
+        ("          python -m gate run || exit 0", "error-swallowed"),
+        ("        run: make scan || :", "error-swallowed"),
+    ],
+)
+def test_pin_check_flags_steps_that_cannot_fail(line, rule):
+    text = f"permissions: {{}}\njobs:\n  x:\n    steps:\n{line}\n"
+    assert rule_ids(check_workflow_text("x.yml", text)) == [rule]
+
+
+def test_pin_check_allows_continue_on_error_false_and_ordinary_or():
+    text = "permissions: {}\njobs:\n  x:\n    continue-on-error: false\n    steps:\n      - run: test -f a || test -f b\n"
+    assert check_workflow_text("x.yml", text) == []
+
+
+def test_job_level_if_is_flagged_and_step_level_if_is_not():
+    text = "jobs:\n  a:\n    if: github.actor != 'bot'\n    steps: []\n  b:\n    steps:\n      - if: always()\n        run: echo\n"
+    findings = check_workflow_jobs("x.yml", text)
+    assert [(f.rule_id, f.line) for f in findings] == [("job-level-if", 2)]
+
+
+def test_real_workflow_has_no_job_level_if():
+    assert check_workflow_jobs("security-gate.yml", WORKFLOW.read_text(encoding="utf-8")) == []
 
 
 def test_invalid_json_ruleset_is_a_finding(tmp_path):
