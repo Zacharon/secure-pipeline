@@ -18,8 +18,9 @@ SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
 CONFIDENCES = ("LOW", "MEDIUM", "HIGH")
 ANY_FINDING_STAGES = ("policy", "workflow", "secrets")
 SEVERITY_STAGES = ("sast", "sca", "iac", "image")
-# The gate refuses a policy that does not fail on these.
-REQUIRED_FAIL_ON = ("CRITICAL", "HIGH")
+# The gate refuses a policy that does not fail on these. UNKNOWN is a scanner's
+# word for "not rated yet", which is not the same as low.
+REQUIRED_FAIL_ON = ("CRITICAL", "HIGH", "UNKNOWN")
 BANDIT_RULE = re.compile(r"B\d{3}")
 
 
@@ -117,9 +118,12 @@ def parse_policy(data: dict) -> Policy:
     fail_on = _severity_list(gate["fail_on"], "[gate] fail_on")
     missing = [sev for sev in REQUIRED_FAIL_ON if sev not in fail_on]
     if missing:
-        raise PolicyError(f"[gate] fail_on must include {' and '.join(REQUIRED_FAIL_ON)}; missing {', '.join(missing)}")
-    if gate["unfixed"] not in ("report", "fail"):
-        raise PolicyError("[gate] unfixed must be \"report\" or \"fail\"")
+        raise PolicyError(f"[gate] fail_on must include {', '.join(REQUIRED_FAIL_ON)}; missing {', '.join(missing)}")
+    if gate["unfixed"] != "fail":
+        raise PolicyError(
+            "[gate] unfixed must be \"fail\": a vulnerability with no published fix is accepted only"
+            " through a dated entry in security/exceptions.toml"
+        )
 
     stage_tables = data["stages"]
     _require_keys(stage_tables, set(STAGES), set(STAGES), "[stages]")

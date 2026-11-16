@@ -5,16 +5,17 @@
 schema = 1
 
 [gate]
-# A finding at one of these severities fails the build, in every stage that
-# has a severity scale (sast, sca, iac, image).
-fail_on = ["CRITICAL", "HIGH"]
+# A finding at one of these severities fails the build in every stage that
+# has a severity scale (sast, sca, iac, image), whatever the scanner's
+# confidence and whether or not a fix exists. The gate refuses a policy that
+# leaves out any of the three. UNKNOWN is a vulnerability nobody has rated
+# yet, which is not the same as a low one.
+fail_on = ["CRITICAL", "HIGH", "UNKNOWN"]
 
-# Vulnerabilities with no fixed version yet:
-#   "report" = listed in the report and in SARIF, do not fail the build.
-#   "fail"   = treated like any other finding at that severity.
-# "report" is chosen because nobody can act on them by upgrading. They stay
-# visible, and they start failing the build the day a fix is published.
-unfixed = "report"
+# Vulnerabilities with no fixed version yet fail like any other. "fail" is the
+# only accepted value: an unfixable HIGH or CRITICAL that the team chooses to
+# live with goes in security/exceptions.toml, with a reason and an expiry.
+unfixed = "fail"
 
 # Stages with no severity scale. Any finding fails the build.
 [stages.policy]
@@ -33,7 +34,9 @@ mode = "severity"
 # Bandit has no CRITICAL level and rates SQL injection, unsafe deserialization
 # and eval as MEDIUM, so MEDIUM has to fail here or those would pass.
 also_fail_on = ["MEDIUM"]
-# Bandit also reports how sure it is. LOW confidence findings are reported only.
+# Bandit also reports how sure it is. This floor applies only to the severities
+# added by also_fail_on: a MEDIUM at LOW confidence is reported only. A HIGH
+# fails at any confidence.
 min_confidence = "MEDIUM"
 # Bandit tests that are not run at all. B101 flags every `assert`, and pytest
 # tests are made of asserts. It is LOW severity, so it could never fail the
@@ -58,8 +61,9 @@ min_reason_chars = 20
 
 [scan]
 # Directories that exist only on a developer machine or a CI runner. Scanners
-# skip them. A test fails if any of these is not git-ignored, so this list
-# cannot hide committed files.
+# skip them. So this list cannot hide committed files, the policy stage fails
+# if git tracks any file under one of them, and a finding in a tracked file
+# there is kept, not dropped. A test also checks each one is git-ignored.
 local_only_dirs = [".venv", ".git", ".tools", ".pytest_cache", "out"]
 
 # Committed paths whose findings are counted but do not fail the build.

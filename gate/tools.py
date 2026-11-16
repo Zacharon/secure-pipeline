@@ -52,12 +52,13 @@ def find_tool(name: str) -> str:
     return find_candidates(name)[0]
 
 
-def run(command: list[str], cwd: Path, timeout: int = 1500) -> subprocess.CompletedProcess:
+def run(command: list[str], cwd: Path, timeout: int = 1500, env: dict | None = None) -> subprocess.CompletedProcess:
     """Run a scanner. No shell, argument list only, output captured as text."""
     try:
         return subprocess.run(
             command,
             cwd=cwd,
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",

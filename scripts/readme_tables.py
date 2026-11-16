@@ -59,19 +59,25 @@ def policy_block() -> str:
         if rules.mode == "any-finding":
             fails = "any finding"
         else:
-            fails = ", ".join(rules.fail_on)
-            if rules.min_confidence:
-                fails += f", at {rules.min_confidence} confidence or higher"
-            if name in ("sca", "image") and policy.unfixed == "report":
-                fails += ", when a fixed version is published"
+            base = [severity for severity in rules.fail_on if severity in policy.fail_on]
+            extra = [severity for severity in rules.fail_on if severity not in policy.fail_on]
+            fails = ", ".join(base)
+            if name == "sast":
+                fails += " at any confidence"
+            if name in ("sca", "image"):
+                fails += ", fixed or not"
+            if extra:
+                fails += f"; also {', '.join(extra)}"
+                if rules.min_confidence:
+                    fails += f" at {rules.min_confidence} confidence or higher"
         rows.append([f"`{name}`", tools.get(name, "-"), fails])
     lines = [
         _table(["Stage", "Tool", "Fails the build on"], rows),
         "",
-        f"Vulnerabilities with no fixed version: "
-        + ("reported, do not fail the build." if policy.unfixed == "report" else "fail the build like any other.")
-        + f" An exception lasts at most {policy.max_exception_days} days and needs a reason of"
-        f" {policy.min_reason_chars} characters or more.",
+        "A vulnerability with no fixed version fails like any other"
+        + (" (`unfixed = \"fail\"`, the only value the gate accepts)." if policy.unfixed == "fail" else ".")
+        + " The one way to accept a finding is a dated entry in `security/exceptions.toml`:"
+        f" at most {policy.max_exception_days} days, with a reason of {policy.min_reason_chars} characters or more.",
     ]
     return "\n".join(lines)
 

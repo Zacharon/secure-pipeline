@@ -3,12 +3,18 @@
 Each scanner has its own way to silence a finding (`# nosec`, `.trivyignore`,
 `gitleaks:allow`, `.gitleaksignore`). Those leave no reason and never expire,
 so the gate turns them off where the tool allows it and reports their config
-files as findings. The only supported route is `security/exceptions.toml`.
+files as findings, wherever they are in the tree. The only supported route is
+`security/exceptions.toml`.
+
+This module also holds the other check on things that can hide findings:
+no committed file may sit in a directory the scanners skip.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import os
+import shutil
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,20 +22,26 @@ from pathlib import Path
 from gate import STAGES
 from gate.model import Finding
 from gate.policy import Policy, normalize_path
+from gate.tools import ToolError, run
 
 EXCEPTIONS_FILE = "security/exceptions.toml"
 
-# Files a scanner would read on its own and that can hide findings.
+# Scanner config and ignore files, by file name. The policy names none as
+# allowed, so one anywhere in the tree is a finding. The gate also runs each
+# scanner with its in-tree config switched off where the scanner allows it
+# (see gate/scanners.py); this check covers the cases where it does not.
 SUPPRESSION_FILES = {
     ".trivyignore": "Trivy ignore list",
     ".trivyignore.yaml": "Trivy ignore list",
     "trivy.yaml": "Trivy config file, which can change severities and skipped paths",
+    "trivy.yml": "Trivy config file, which can change severities and skipped paths",
     ".gitleaksignore": "gitleaks ignore list",
     ".gitleaks.toml": "gitleaks config file, which can allowlist paths and rules",
     ".bandit": "Bandit config file, which can skip tests and paths",
-    ".github/actionlint.yaml": "actionlint config file, which can ignore errors",
-    ".github/actionlint.yml": "actionlint config file, which can ignore errors",
+    ".semgrepignore": "Semgrep ignore list",
 }
+# actionlint reads its config from a .github directory.
+ACTIONLINT_CONFIGS = ("actionlint.yaml", "actionlint.yml")
 
 ALLOWED_KEYS = {"stage", "id", "path", "reason", "owner", "expires"}
 
@@ -135,18 +147,75 @@ def load_exceptions(target: Path, policy: Policy, today: dt.date) -> tuple[list[
     return parse_exceptions(data, policy, today)
 
 
-def find_suppression_files(target: Path) -> list[Finding]:
-    """Report scanner-native ignore and config files present in the tree."""
+def find_suppression_files(target: Path, local_only_dirs: tuple[str, ...] = (".git",)) -> list[Finding]:
+    """Report scanner-native ignore and config files anywhere in the tree.
+
+    Top-level local-only directories are not walked: tracked_local_only_files
+    makes sure nothing committed lives there.
+    """
     findings = []
-    for relative, description in SUPPRESSION_FILES.items():
-        if (target / relative).is_file():
+    for root, dirs, files in os.walk(target):
+        here = Path(root)
+        if here == target:
+            dirs[:] = [name for name in dirs if name not in local_only_dirs]
+        dirs[:] = sorted(name for name in dirs if name != ".git")
+        for name in sorted(files):
+            if name in SUPPRESSION_FILES:
+                description = SUPPRESSION_FILES[name]
+            elif name in ACTIONLINT_CONFIGS and here.name == ".github":
+                description = "actionlint config file, which can ignore errors"
+            else:
+                continue
             findings.append(
                 Finding(
                     stage="policy",
                     rule_id="suppression-file",
                     title=f"{description}. Use {EXCEPTIONS_FILE} instead.",
-                    path=relative,
+                    path=(here / name).relative_to(target).as_posix(),
                     line=1,
                 )
             )
-    return findings
+    return sorted(findings, key=lambda finding: finding.path)
+
+
+def tracked_local_only_files(target: Path, policy: Policy) -> tuple[frozenset[str], list[Finding]]:
+    """Return (tracked paths under local-only directories, policy findings).
+
+    Scanners skip the local-only directories, so a committed file there would
+    never be scanned. Each such file is a finding, and the paths are returned
+    so the gate keeps, rather than drops, any finding in them.
+    """
+    present = [name for name in policy.local_only_dirs if name != ".git" and (target / name).exists()]
+    if not present:
+        return frozenset(), []
+    git = shutil.which("git")
+    output = None
+    if git:
+        try:
+            result = run([git, "-C", str(target), "ls-files", "-z", "--", *present], cwd=target, timeout=60)
+        except ToolError:
+            result = None
+        if result is not None and result.returncode == 0:
+            output = result.stdout
+    if output is None:
+        return frozenset(), [
+            Finding(
+                stage="policy",
+                rule_id="local-only-dir-unverifiable",
+                title=f"{', '.join(present)} exist but git could not list tracked files, so the gate cannot show"
+                " they hold no committed files",
+                # No path: a path inside a local-only directory would be dropped by the very rule this checks.
+            )
+        ]
+    paths = sorted(normalize_path(path) for path in output.split("\0") if path)
+    findings = [
+        Finding(
+            stage="policy",
+            rule_id="tracked-file-in-local-only-dir",
+            title=f"committed file under {path.split('/')[0]}/, a directory the scanners skip",
+            path=path,
+            line=1,
+        )
+        for path in paths
+    ]
+    return frozenset(paths), findings

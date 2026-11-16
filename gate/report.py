@@ -9,12 +9,11 @@ from __future__ import annotations
 import json
 
 from gate.engine import public
-from gate.model import BELOW_THRESHOLD, EXCEPTED, GATING, NOT_RUN, UNFIXED
+from gate.model import BELOW_THRESHOLD, EXCEPTED, GATING, NOT_RUN
 
 DISPOSITION_LABELS = {
     GATING: "fails the build",
     BELOW_THRESHOLD: "reported only (below threshold)",
-    UNFIXED: "reported only (no fix published)",
     EXCEPTED: "accepted by exception",
 }
 
@@ -74,10 +73,10 @@ def _finding_line(stage: str, finding: dict) -> str:
 
 def _policy_line(result: dict) -> str:
     policy = result["policy"]
-    unfixed = (
-        "reported, do not fail the build" if policy["unfixed"] == "report" else "fail the build like any other finding"
+    return (
+        f"Policy: fail on {', '.join(policy['fail_on'])}, fixed or not."
+        " Only a dated entry in security/exceptions.toml can accept one."
     )
-    return f"Policy: fail on {', '.join(policy['fail_on'])}. Vulnerabilities with no fix: {unfixed}."
 
 
 def gate_text(result: dict) -> str:

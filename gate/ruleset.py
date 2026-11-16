@@ -11,14 +11,18 @@ Both are drift between two files, so the policy stage compares them:
   force pushes
 * every required check is the name of a job in .github/workflows
 * every job in .github/workflows is a required check
+* the pull request rule requires code-owner review, and .github/CODEOWNERS
+  names an owner for every file the gate reads (GATE_PATHS), because a pull
+  request is judged by the gate code on its own branch
 """
 
 from __future__ import annotations
 
+import fnmatch
 import itertools
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import jsonschema
 import yaml
@@ -30,6 +34,26 @@ RULESET_DIR = ".github/rulesets"
 WORKFLOW_DIR = ".github/workflows"
 SCHEMA_FILE = REPO_ROOT / "security" / "schemas" / "github-ruleset-create.schema.json"
 REQUIRED_RULES = ("pull_request", "required_status_checks", "deletion", "non_fast_forward")
+CODEOWNERS_FILE = ".github/CODEOWNERS"
+# Files a pull request can edit to change how it is itself judged. Each must
+# have a code owner. One representative file per directory is enough, because
+# the check is that some CODEOWNERS pattern covers it.
+GATE_PATHS = (
+    ".github/workflows/security-gate.yml",
+    ".github/rulesets/main.json",
+    ".github/CODEOWNERS",
+    ".github/dependabot.yml",
+    "gate/engine.py",
+    "gate/scanners.py",
+    "security/policy.toml",
+    "security/exceptions.toml",
+    "security/tools.toml",
+    "scripts/install_scanners.py",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "fixtures/insecure/expected.toml",
+    "tests/conftest.py",
+)
 MATRIX_VALUE = re.compile(r"\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}")
 EXPRESSION = re.compile(r"\$\{\{")
 
@@ -98,6 +122,67 @@ def workflow_check_names(target: Path) -> dict[str, str]:
     return names
 
 
+def codeowners_patterns(text: str) -> list[str]:
+    """The path patterns of a CODEOWNERS file, in order. Lines with no owner are skipped."""
+    patterns = []
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        parts = line.split()
+        if len(parts) >= 2:
+            patterns.append(parts[0])
+    return patterns
+
+
+def owned(path: str, patterns: list[str]) -> bool:
+    """Whether a CODEOWNERS pattern covers `path`.
+
+    A subset of the gitignore-style syntax, enough for this repository:
+    `/dir/` (a directory and everything under it), `/file`, `/name*`, and
+    unanchored `name` or `*.ext`, which match at any depth.
+    """
+    for pattern in patterns:
+        anchored = pattern.startswith("/")
+        body = pattern.lstrip("/")
+        if body.endswith("/"):
+            prefix = body.rstrip("/")
+            hit = path == prefix or path.startswith(prefix + "/") or (not anchored and f"/{prefix}/" in f"/{path}")
+        elif anchored or "/" in body:
+            hit = fnmatch.fnmatchcase(path, body) and "/" not in path[len(body.split("*")[0]):]
+            hit = hit or path.startswith(body + "/")
+        else:
+            hit = fnmatch.fnmatchcase(PurePosixPath(path).name, body)
+        if hit:
+            return True
+    return False
+
+
+def check_code_owners(ruleset: dict, codeowners: str | None, path: str) -> list[Finding]:
+    """The two halves of code-owner review: the ruleset requires it, and CODEOWNERS names the gate's files."""
+
+    def finding(rule_id: str, title: str, where: str = path) -> Finding:
+        return Finding(stage="policy", rule_id=rule_id, title=title, path=where, line=1)
+
+    findings = []
+    pull_request = next((rule for rule in ruleset.get("rules") or [] if rule.get("type") == "pull_request"), None)
+    if pull_request is not None and not (pull_request.get("parameters") or {}).get("require_code_owner_review"):
+        findings.append(
+            finding(
+                "ruleset-no-code-owner-review",
+                "require_code_owner_review is not true: a pull request can change the gate that judges it, with no review",
+            )
+        )
+    if codeowners is None:
+        findings.append(finding("codeowners-missing", f"no {CODEOWNERS_FILE}: nobody owns the gate's own files"))
+        return findings
+    patterns = codeowners_patterns(codeowners)
+    for gate_path in GATE_PATHS:
+        if not owned(gate_path, patterns):
+            findings.append(
+                finding("codeowners-gap", f"{gate_path} has no code owner, so a change to it needs no review", CODEOWNERS_FILE)
+            )
+    return findings
+
+
 def required_contexts(ruleset: dict) -> list[str]:
     contexts = []
     for rule in ruleset.get("rules") or []:
@@ -120,8 +205,10 @@ def schema_errors(ruleset: object) -> list[str]:
     return messages
 
 
-def check_ruleset(path: str, ruleset: object, check_names: dict[str, str]) -> list[Finding]:
-    """Pure comparison of one parsed ruleset with the workflow check names."""
+def check_ruleset(
+    path: str, ruleset: object, check_names: dict[str, str], codeowners: str | None = None
+) -> list[Finding]:
+    """Pure comparison of one parsed ruleset with the workflow check names and CODEOWNERS."""
 
     def finding(rule_id: str, title: str) -> Finding:
         return Finding(stage="policy", rule_id=rule_id, title=title, path=path, line=1)
@@ -155,6 +242,7 @@ def check_ruleset(path: str, ruleset: object, check_names: dict[str, str]) -> li
             findings.append(
                 finding("ruleset-job-not-required", f"job '{name}' in {workflow} is not a required check")
             )
+    findings += check_code_owners(ruleset, codeowners, path)
     return findings
 
 
@@ -178,5 +266,7 @@ def find_ruleset_problems(target: Path) -> tuple[list[str], list[Finding]]:
         except ValueError:
             findings.append(Finding(stage="policy", rule_id="ruleset-invalid", title="not valid JSON", path=relative, line=1))
             continue
-        findings += check_ruleset(relative, ruleset, check_names)
+        owners_file = target / CODEOWNERS_FILE
+        codeowners = owners_file.read_text(encoding="utf-8") if owners_file.is_file() else None
+        findings += check_ruleset(relative, ruleset, check_names, codeowners)
     return relatives, findings

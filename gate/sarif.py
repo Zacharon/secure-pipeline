@@ -11,12 +11,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gate.model import BELOW_THRESHOLD, EXCEPTED, GATING, PATH_EXCLUDED, UNFIXED, Finding, StageResult
+from gate.model import BELOW_THRESHOLD, EXCEPTED, GATING, PATH_EXCLUDED, Finding, StageResult
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 # GitHub sorts alerts into critical/high/medium/low from this number.
 SECURITY_SEVERITY = {"CRITICAL": "9.5", "HIGH": "8.0", "MEDIUM": "5.5", "LOW": "2.0"}
-LEVELS = {GATING: "error", EXCEPTED: "error", BELOW_THRESHOLD: "warning", UNFIXED: "warning"}
+LEVELS = {GATING: "error", EXCEPTED: "error", BELOW_THRESHOLD: "warning"}
 # Findings with no file of their own are attached to the file that causes them.
 FALLBACK_FILE = {"image": "Dockerfile", "policy": "security/policy.toml"}
 
@@ -38,7 +38,7 @@ def _message(finding: Finding) -> str:
     if finding.package:
         fix = f"fixed in {finding.fixed_version}" if finding.fixed_version else "no fix published"
         text = f"{finding.package} {finding.installed_version}: {text} ({fix})"
-    if finding.disposition in (BELOW_THRESHOLD, UNFIXED):
+    if finding.disposition == BELOW_THRESHOLD:
         text += " [reported only, does not fail the build]"
     return text
 

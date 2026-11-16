@@ -15,7 +15,13 @@ import tomllib
 from pathlib import Path
 
 from gate import STAGES
-from gate.exceptions import EXCEPTIONS_FILE, ExceptionEntry, find_suppression_files, load_exceptions
+from gate.exceptions import (
+    EXCEPTIONS_FILE,
+    ExceptionEntry,
+    find_suppression_files,
+    load_exceptions,
+    tracked_local_only_files,
+)
 from gate.model import (
     BELOW_THRESHOLD,
     ERROR,
@@ -25,11 +31,10 @@ from gate.model import (
     NOT_RUN,
     PASS,
     PATH_EXCLUDED,
-    UNFIXED,
     Finding,
     StageResult,
 )
-from gate.policy import CONFIDENCES, Policy, PolicyError, load_policy
+from gate.policy import CONFIDENCES, SEVERITIES, Policy, PolicyError, load_policy, normalize_path
 from gate.ruleset import find_ruleset_problems
 from gate.scanners import ScanError, ScanOutput, scan_iac, scan_image, scan_sast, scan_sca, scan_secrets, scan_workflow
 from gate.tools import REPO_ROOT, ToolError
@@ -44,14 +49,22 @@ MISSED = "MISSED"
 
 
 def evaluate(
-    stage: str, findings: list[Finding], policy: Policy, exceptions: list[ExceptionEntry]
+    stage: str,
+    findings: list[Finding],
+    policy: Policy,
+    exceptions: list[ExceptionEntry],
+    tracked_local: frozenset[str] = frozenset(),
 ) -> tuple[list[Finding], list[str]]:
-    """Set a disposition on every finding. Return (kept findings, unused exceptions)."""
+    """Set a disposition on every finding. Return (kept findings, unused exceptions).
+
+    A finding in a local-only directory is dropped, unless git tracks that
+    file (`tracked_local`): a committed file is judged like any other.
+    """
     rules = policy.stages[stage]
     kept: list[Finding] = []
     used: set[ExceptionEntry] = set()
     for finding in findings:
-        if finding.path and policy.is_local_only(finding.path):
+        if finding.path and policy.is_local_only(finding.path) and normalize_path(finding.path) not in tracked_local:
             continue
         exclusion = policy.excluded_by(finding.path) if finding.path else None
         if exclusion:
@@ -63,17 +76,21 @@ def evaluate(
             if finding.severity not in rules.fail_on:
                 finding.disposition = BELOW_THRESHOLD
                 continue
-            if rules.min_confidence and (
-                finding.confidence not in CONFIDENCES
-                or CONFIDENCES.index(finding.confidence) < CONFIDENCES.index(rules.min_confidence)
+            # The confidence floor only applies to severities a stage added
+            # with also_fail_on. CRITICAL, HIGH and UNKNOWN fail at any confidence.
+            if (
+                rules.min_confidence
+                and finding.severity not in policy.fail_on
+                and (
+                    finding.confidence not in CONFIDENCES
+                    or CONFIDENCES.index(finding.confidence) < CONFIDENCES.index(rules.min_confidence)
+                )
             ):
                 finding.disposition = BELOW_THRESHOLD
                 finding.note = f"confidence {finding.confidence or 'unknown'} is below {rules.min_confidence}"
                 continue
-            if stage in ("sca", "image") and policy.unfixed == "report" and not finding.fixed_version:
-                finding.disposition = UNFIXED
+            if stage in ("sca", "image") and not finding.fixed_version:
                 finding.note = "no fixed version published"
-                continue
         match = next((entry for entry in exceptions if entry.matches(finding)), None)
         if match:
             used.add(match)
@@ -106,9 +123,11 @@ def run_stage(
     target: Path,
     policy: Policy,
     exceptions: list[ExceptionEntry],
-    exception_problems: list[Finding],
+    policy_problems: list[Finding],
     image: str | None = None,
+    tracked_local: frozenset[str] = frozenset(),
 ) -> StageResult:
+    """Run one stage. `policy_problems` are findings computed once for the policy stage."""
     result = StageResult(stage=stage)
     if stage == "policy":
         has_file = (target / EXCEPTIONS_FILE).is_file()
@@ -120,7 +139,7 @@ def run_stage(
                 EXCEPTIONS_FILE if has_file else f"{EXCEPTIONS_FILE} (absent)",
                 *(rulesets or [".github/rulesets (absent)"]),
             ],
-            findings=[*exception_problems, *find_suppression_files(target), *ruleset_problems],
+            findings=[*policy_problems, *find_suppression_files(target, policy.local_only_dirs), *ruleset_problems],
         )
     elif stage == "image" and not image:
         result.tool = "trivy"
@@ -133,7 +152,14 @@ def run_stage(
             result.status, result.detail = ERROR, str(error)
             return result
     result.tool, result.inputs = output.tool, output.inputs
-    result.findings, result.unused_exceptions = evaluate(stage, output.findings, policy, exceptions)
+    if policy.stages[stage].mode == "severity":
+        unrated = sorted({f.severity for f in output.findings if f.severity not in SEVERITIES})
+        if unrated:
+            # The parsers already reject these. This is the second line of defence.
+            result.status = ERROR
+            result.detail = f"finding(s) with severity {', '.join(unrated)}, which the policy cannot judge"
+            return result
+    result.findings, result.unused_exceptions = evaluate(stage, output.findings, policy, exceptions, tracked_local)
     result.findings.sort(key=lambda f: (f.path, f.line, f.rule_id, f.package))
     gating = result.count(GATING)
     if gating:
@@ -174,13 +200,16 @@ def run_gate(
     policy = load_policy(policy_file)
     today = today or dt.datetime.now(dt.timezone.utc).date()
     exceptions, problems = load_exceptions(target, policy, today)
-    results = [run_stage(stage, target, policy, exceptions, problems, image) for stage in stages]
+    tracked_local, local_problems = tracked_local_only_files(target, policy)
+    results = [
+        run_stage(stage, target, policy, exceptions, [*problems, *local_problems], image, tracked_local)
+        for stage in stages
+    ]
     return {
         "kind": "gate",
         "target": display_path(target),
         "policy": {
             "fail_on": list(policy.fail_on),
-            "unfixed": policy.unfixed,
             "path_exclusions": [exclusion.path for exclusion in policy.path_exclusions],
         },
         "verdict": _verdict([result.status for result in results]),

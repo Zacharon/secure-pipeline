@@ -13,7 +13,6 @@ NOT_RUN = "NOT RUN"
 # What the gate decided about one finding.
 GATING = "gating"  # fails the build
 BELOW_THRESHOLD = "below-threshold"  # reported only
-UNFIXED = "unfixed"  # no fixed version yet, reported only under unfixed = "report"
 EXCEPTED = "excepted"  # matched a valid entry in exceptions.toml
 PATH_EXCLUDED = "path-excluded"  # under a scan.path_exclusions path
 
@@ -71,7 +70,7 @@ class StageResult:
             "inputs": self.inputs,
             "counts": {
                 "gating": self.count(GATING),
-                "reported_only": self.count(BELOW_THRESHOLD) + self.count(UNFIXED),
+                "reported_only": self.count(BELOW_THRESHOLD),
                 "excepted": self.count(EXCEPTED),
                 "path_excluded": self.count(PATH_EXCLUDED),
             },
