@@ -1,0 +1,4 @@
+# NEGATIVE-CONTROL FIXTURE. Never installed by this repository.
+# Same package the real service uses, pinned to a release with published,
+# fixed advisories, so the dependency stage has something it must reject.
+waitress==2.1.2

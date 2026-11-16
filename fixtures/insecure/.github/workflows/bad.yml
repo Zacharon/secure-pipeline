@@ -1,0 +1,17 @@
+# NEGATIVE-CONTROL FIXTURE. Do not copy.
+# GitHub only runs workflows from the repository root .github/workflows
+# directory, so this file never executes. It exists so the workflow-lint
+# stage has something it must reject.
+name: bad-example
+
+on:
+  pull_request_target:
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      # Mutable tag: whoever controls the tag controls this job.
+      - uses: actions/checkout@v4
+      # Attacker-controlled PR title is pasted into a shell script.
+      - run: echo "Building ${{ github.event.pull_request.title }}"

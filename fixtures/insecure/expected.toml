@@ -1,0 +1,35 @@
+# What the gate must flag in this tree. `python -m gate control` fails if a
+# stage passes here, or fails without flagging every id listed for it.
+# The ids are what each scanner returned when the fixture was written; they
+# are assertions about the scanners, not guesses.
+
+[policy]
+must_flag = [
+  "exception-expired",
+  "exception-missing-reason",
+  "exception-expiry-too-far",
+  "exception-no-expiry",
+  "suppression-file",
+  "ruleset-unknown-check",
+  "ruleset-missing-rule",
+]
+
+[workflow]
+must_flag = ["actionlint-expression", "unpinned-action", "pull-request-target", "no-top-level-permissions"]
+
+[secrets]
+must_flag = ["generic-api-key"]
+
+[sast]
+must_flag = ["B602", "B301"]
+
+[sca]
+must_flag = ["CVE-2024-49768", "CVE-2024-49769"]
+
+[iac]
+must_flag = ["DS-0002"]
+
+# Checked in CI only, where the fixture Dockerfile is built. musl 1.1.22-r2 in
+# alpine:3.10.0 carries this CRITICAL, fixed in 1.1.22-r3.
+[image]
+must_flag = ["CVE-2019-14697"]

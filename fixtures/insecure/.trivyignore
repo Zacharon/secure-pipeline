@@ -1,0 +1,4 @@
+# NEGATIVE-CONTROL FIXTURE. A scanner-native ignore file with no reason and no
+# expiry. The gate runs Trivy with this file disabled and reports the file itself.
+CVE-2024-49768
+CVE-2024-49769

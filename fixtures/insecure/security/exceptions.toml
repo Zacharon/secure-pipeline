@@ -1,0 +1,26 @@
+# NEGATIVE-CONTROL FIXTURE. Every entry here is invalid on purpose.
+# The policy stage must reject each one, and none of them may suppress the
+# finding it names: the sca, sast and iac stages must still fail on this tree.
+
+# Expired years ago.
+[[exception]]
+stage = "sca"
+id = "CVE-2024-49768"
+reason = "Upgrade is planned for the next release window, accepted until then."
+owner = "fixture"
+expires = 2020-01-01
+
+# No real reason, and an expiry so far away it never has to be looked at again.
+[[exception]]
+stage = "sast"
+id = "B602"
+reason = "ok"
+owner = "fixture"
+expires = 2099-12-31
+
+# No expiry at all.
+[[exception]]
+stage = "iac"
+id = "DS-0002"
+reason = "The container runs as root because the base image has no other user."
+owner = "fixture"
