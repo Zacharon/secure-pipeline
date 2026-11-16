@@ -1,0 +1,13 @@
+# The gate judges a pull request with the gate code from that same pull
+# request: the workflow, gate/, the policy, the exception register, the
+# scanner pins and the tests are all read from the branch under review. So a
+# change to any of them needs the code owner's review. The branch ruleset
+# turns that on (require_code_owner_review), and the policy stage fails if a
+# path the gate reads is missing here (gate/ruleset.py, GATE_PATHS).
+/.github/            @Zacharon
+/gate/               @Zacharon
+/security/           @Zacharon
+/scripts/            @Zacharon
+/requirements*       @Zacharon
+/fixtures/insecure/  @Zacharon
+/tests/              @Zacharon

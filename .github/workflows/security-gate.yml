@@ -71,6 +71,13 @@ jobs:
         run: python scripts/install_scanners.py "$TOOL"
       - name: Run the gate
         run: python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary
+      # This pull request is judged by the gate code on its own branch. Say so
+      # in the job summary when it edits that code (paths from CODEOWNERS).
+      - name: Note changes to the gate itself
+        if: always() && github.event_name == 'pull_request' && matrix.stage == 'policy'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python scripts/gate_changes.py --base "origin/$BASE_REF" --github-summary
       - name: Keep the SARIF report as an artifact
         if: always() && hashFiles('out/sarif/*.sarif') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
