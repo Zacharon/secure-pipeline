@@ -1,0 +1,2 @@
+# Runtime dependency of the demo service. One package, no transitive dependencies.
+waitress==3.0.2
