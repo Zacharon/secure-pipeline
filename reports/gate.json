@@ -4,9 +4,9 @@
   "policy": {
     "fail_on": [
       "CRITICAL",
-      "HIGH"
+      "HIGH",
+      "UNKNOWN"
     ],
-    "unfixed": "report",
     "path_exclusions": [
       "fixtures/insecure"
     ]
@@ -27,7 +27,7 @@
         "gating": 0,
         "reported_only": 0,
         "excepted": 0,
-        "path_excluded": 0
+        "path_excluded": 2
       },
       "findings": []
     },
@@ -70,12 +70,12 @@
       "status": "PASS",
       "detail": "no finding fails the build",
       "inputs": [
-        "29 Python files",
+        "31 Python files",
         "rule(s) B101 skipped by policy"
       ],
       "counts": {
         "gating": 0,
-        "reported_only": 4,
+        "reported_only": 9,
         "excepted": 0,
         "path_excluded": 4
       },
@@ -112,12 +112,62 @@
         },
         {
           "stage": "sast",
+          "rule_id": "B404",
+          "title": "Consider possible security implications associated with the subprocess module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "scripts/gate_changes.py",
+          "line": 24,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B603",
+          "title": "subprocess call - check for execution of untrusted input.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "scripts/gate_changes.py",
+          "line": 43,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B404",
+          "title": "Consider possible security implications associated with the subprocess module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "tests/test_bypasses.py",
+          "line": 10,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B603",
+          "title": "subprocess call - check for execution of untrusted input.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "tests/test_bypasses.py",
+          "line": 34,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B603",
+          "title": "subprocess call - check for execution of untrusted input.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "tests/test_bypasses.py",
+          "line": 207,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
           "rule_id": "B105",
           "title": "Possible hardcoded password: 'REDACTED'",
           "severity": "LOW",
           "confidence": "MEDIUM",
           "path": "tests/test_parsers.py",
-          "line": 17,
+          "line": 26,
           "disposition": "below-threshold"
         }
       ]

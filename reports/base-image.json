@@ -4,9 +4,9 @@
   "policy": {
     "fail_on": [
       "CRITICAL",
-      "HIGH"
+      "HIGH",
+      "UNKNOWN"
     ],
-    "unfixed": "report",
     "path_exclusions": [
       "fixtures/insecure"
     ]

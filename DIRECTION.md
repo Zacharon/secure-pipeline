@@ -28,9 +28,11 @@ say what was not run; no compliance claims.
 |---|---|---|
 | One gate program (`gate/`) that CI and a laptop both run, with the scanners behind it | Call each scanner directly from workflow YAML | The policy then lives in one file instead of in six sets of scanner flags, the pass/fail decision is unit-testable, and "what CI does" can be reproduced with one command. Cost: the gate's own Python is now part of the trusted path. |
 | Policy in `security/policy.toml`, strictly validated | Scanner-native flags (`--severity`, `--exit-code`) | A reader can see the whole gate in one screen. Unknown keys and a policy without HIGH and CRITICAL are refused, so the gate cannot be weakened silently. |
-| HIGH and CRITICAL fail in every severity stage; `sast` also fails on MEDIUM at MEDIUM confidence or higher | HIGH and CRITICAL everywhere | Bandit has no CRITICAL and rates `pickle.loads` as MEDIUM (rule B301 in `reports/fixture-findings.txt`). With the plain default it passes. |
-| Unfixed vulnerabilities are reported, not failed (`unfixed = "report"`) | Fail on them | Nobody can clear them by upgrading, so a failing build teaches people to add exceptions. They stay in the report and start failing the day a fix ships. The risk is stated in the README. |
-| One exception route (`security/exceptions.toml`) with reason, owner, expiry; 90-day cap; scanner-native ignores disabled and their files treated as findings | `.trivyignore`, `# nosec`, `gitleaks:allow` | Those have no reason and never expire. |
+| CRITICAL, HIGH and UNKNOWN fail in every severity stage, at any confidence; `sast` also fails on MEDIUM at MEDIUM confidence or higher | HIGH and CRITICAL only; a confidence floor for every severity | Bandit has no CRITICAL and rates `pickle.loads` as MEDIUM (rule B301 in `reports/fixture-findings.txt`), so MEDIUM is added. A confidence floor on HIGH let a HIGH through with no exception, which the round-2 review caught; HIGH now fails at any confidence (orchestrator's decision). UNKNOWN is Trivy's value for a vulnerability nobody has rated: it fails, because unrated is not low. |
+| Unfixed vulnerabilities fail like any other; `unfixed = "fail"` is the only accepted value | `unfixed = "report"` (the first design) | Changed in round 2 on the orchestrator's decision. `report` let an unfixable CRITICAL through with no record of anyone accepting it. Accepting one now takes a dated, owned exception, which is the point of having a register. Cost: a vulnerability with no fix keeps the build red until someone writes that entry. |
+| A gate change needs code-owner review: `.github/CODEOWNERS` plus `require_code_owner_review: true`, with 0 required approvals | Rely on the checks alone; require 1 approval | A pull request is judged by the gate code on its own branch, so the checks cannot guard their own edits (threat-model finding F-SP-1). One required approval would block every merge for a solo maintainer, since GitHub does not let an author approve their own pull request. Code-owner review blocks only pull requests that touch the gate's files. With one maintainer that is a lock, lifted by adding a second owner or by a deliberate settings change; both are visible. |
+| One exception route (`security/exceptions.toml`) with reason, owner, expiry; 90-day cap; scanner-native ignores and in-tree configs disabled by flags, and their files treated as findings anywhere in the tree | `.trivyignore`, `# nosec`, `gitleaks:allow` | Those have no reason and never expire. Flags alone are not enough (gitleaks cannot be told to ignore a root `.gitleaks.toml`), and a file check alone is not enough (it checked only the root until round 2), so both are used. |
+| Scanner exit codes and report shapes are validated; anything unexpected is an ERROR | Trust any parseable JSON | A crashed scanner that leaves a partial or empty report is the quietest way for a gate to pass. Bandit and gitleaks run with "exit 0 regardless of findings", so any other code is a failure; actionlint exit 1 must come with findings and exit 0 without; Trivy must report SchemaVersion 2 and a Target, Class and Type for every result. |
 | Negative control as a first-class command (`python -m gate control`) with required finding ids per stage in `fixtures/insecure/expected.toml` | Only assert "exit code non-zero" | A stage can fail for the wrong reason (a crash, a different finding). Requiring named ids makes "caught" mean something. |
 | The fixture is excluded by path after scanning, with a counted, printed effect | Scanner `--skip-dirs` / exclude flags | Scanner-side excludes are invisible in the output. This way every report says how many findings the exclusion dropped, and a test asserts they are all under `fixtures/insecure/`. |
 | Mutation tests on a copy of the real service (`tests/test_mutations.py`) | Rely on the fixture alone | The fixture is under an excluded path, so it does not prove the main scan path fails. These do. |
@@ -174,6 +176,147 @@ logic, which the new tests exercise without changes to its decisions.
     reference was updated and the file was not. The next directory listing
     showed it. Fixed before any test ran against the broken state.
 
+### Found by the round-2 cross-vendor review
+
+An independent review by a different vendor's model (GPT-6.1 Sol) of commit
+7328499 returned six findings, all reproduced or confirmed before fixing.
+Each one was a way for the gate to pass without anything being fixed.
+
+15. **A `.bandit` file in any subdirectory switched SAST off.** The policy
+    stage looked for scanner config files at the root only, but Bandit walks
+    its whole target for `.bandit` and obeys it. Reproduced: a tree with a
+    `shell=True` call failed `sast` with B602; adding `docs/.bandit` with
+    `tests = B301` turned it to PASS, and `policy` passed too. Plain Bandit
+    run on the fixture with its new `docs/.bandit` reports only `B301`.
+    Fixed in `gate/scanners.py` (`scan_sast` passes an empty trusted `--ini`;
+    Trivy now gets `--config ""`, actionlint an empty `-config-file`,
+    gitleaks runs without `GITLEAKS_CONFIG*`) and `gate/exceptions.py`
+    (`find_suppression_files` walks the whole tree and adds `trivy.yml`,
+    `.semgrepignore` and nested actionlint configs). After: `sast` FAIL with
+    B602 and `policy` FAIL with `suppression-file`. Tests:
+    `test_nested_bandit_config_does_not_switch_tests_off`,
+    `test_fixture_nested_bandit_config_is_ignored_by_the_control`,
+    `test_scanner_config_files_in_subdirectories_are_findings`,
+    `test_actionlint_config_in_the_tree_does_not_silence_errors`.
+16. **The policy let HIGH and CRITICAL through without an exception.**
+    `unfixed = "report"` made an unfixed CRITICAL reported-only, and the
+    Bandit confidence floor made a HIGH at LOW confidence reported-only. The
+    first was a recorded decision (it was in the README's known limits); the
+    review's point, which stands, is that it bypassed the exception register
+    the gate exists to enforce. Fixed in `gate/policy.py` (`parse_policy`
+    accepts only `unfixed = "fail"` and requires CRITICAL, HIGH and UNKNOWN)
+    and `gate/engine.py` (`evaluate` applies the confidence floor only to
+    severities a stage adds). The clean tree still passes: it has no
+    finding at those severities, so no exception entry was needed. Tests:
+    `test_unfixed_vulnerability_fails_the_build`,
+    `test_unfixed_vulnerability_can_be_accepted_only_by_a_dated_exception`,
+    `test_unfixed_must_be_fail`,
+    `test_sast_high_fails_at_any_confidence_and_medium_needs_medium_confidence`.
+17. **A committed file in a skipped directory was invisible.** Findings under
+    `out/`, `.tools/` and the other local-only directories were dropped, and
+    a test only checked those names were in `.gitignore`, which does not stop
+    `git add -f`. Reproduced: a committed `out/tracked_secret.py` holding the
+    fixture key left `secrets` and `policy` both PASS. Fixed in
+    `gate/exceptions.py` (`tracked_local_only_files` runs `git ls-files`
+    under those directories; each hit is a policy finding, and outside a git
+    checkout their presence is itself a finding) and `gate/engine.py`
+    (`evaluate` keeps findings in tracked files there). After: `policy` FAIL
+    with `tracked-file-in-local-only-dir`, `secrets` FAIL with
+    `generic-api-key`. Tests: `test_tracked_file_under_a_local_only_directory_fails`,
+    `test_untracked_files_under_a_local_only_directory_are_still_skipped`,
+    `test_local_only_directory_outside_git_cannot_be_verified`,
+    `test_finding_in_a_tracked_file_under_a_local_only_directory_is_kept`.
+18. **A failed scanner or a malformed report could pass.** Bandit exit 2
+    with JSON was trusted; actionlint exit 1 with empty output was an empty
+    list; a Trivy result with only `Class` counted as a scanned manifest; an
+    unknown or missing severity became below-threshold; gitleaks `{}` was an
+    empty report. Fixed in `gate/scanners.py`: every `parse_*` validates
+    fields, types and allowed values and raises `ScanError`; each `scan_*`
+    checks the scanner's documented exit codes; `actionlint_findings` ties
+    exit 1 to findings and exit 0 to none; and `run_stage` in
+    `gate/engine.py` refuses a severity outside the policy's list. Tests:
+    `test_malformed_*_report_is_an_error` (32 cases),
+    `test_actionlint_exit_codes_are_checked_against_the_report`,
+    `test_bandit_nonzero_exit_with_valid_json_is_an_error`,
+    `test_gitleaks_object_report_is_an_error`,
+    `test_trivy_class_only_result_is_an_error`,
+    `test_finding_with_a_severity_the_policy_cannot_judge_is_an_error`.
+    One point of difference with the review, kept on purpose: Trivy's own
+    `UNKNOWN` severity (a real, documented value for an unrated
+    vulnerability) is not an ERROR, because that would make the stage unable
+    to run whenever the database holds an unrated CVE, with no exception
+    route. It fails the build instead, which also means it is not a pass.
+19. **`-x ./out` also skipped `./outside.py` on Linux.** Not reproducible on
+    Windows, so confirmed in Bandit's source instead: `discover_files` only
+    turns `./out` into `./out/*` when the directory exists, and
+    `_is_file_included` also does a plain substring test, so `./out` matches
+    `./outside.py`. Windows paths start `.\`, which is why it passed here.
+    Fixed in `gate/scanners.py` (`bandit_exclusions` always passes
+    `./NAME/*`). Tests: `test_bandit_exclusions_stop_at_the_directory_boundary`
+    (calls Bandit's own matcher with Linux-style paths, and asserts the bare
+    name really does exclude `./outside.py`),
+    `test_file_named_like_a_local_only_directory_is_scanned`.
+20. **Following the documented exception procedure would have broken the
+    tests.** `test_this_repository_has_no_exceptions_and_no_ignore_files`
+    asserted the register was `{}`. Replaced by
+    `test_real_exception_register_has_no_invalid_entries` and
+    `test_register_with_only_comments_is_valid_and_empty`.
+21. **The README claimed what had not been observed.** Its first sentence
+    said the pipeline "blocks a merge", with "the evidence that it really
+    does block", though the workflow has never run and the ruleset is not
+    applied; and it said Dependabot "proposes" updates for a repository not
+    on GitHub. Found by the agent building the SOC 2 mapping repository from
+    this README. Reworded to separate what is designed from what was
+    observed locally.
+
+Two mistakes of mine while fixing those:
+
+22. **The first `local-only-dir-unverifiable` finding was dropped by the rule
+    it reports.** It was attached to the path `out`, which is a local-only
+    directory, so `evaluate` discarded it and the stage passed. Caught by its
+    own test on the first run. The finding now has no path.
+23. **Another shell here-document broke on quoting** and applied none of a
+    multi-file patch. Patches were then run from script files.
+
+### Found by the threat-model pass
+
+The `threat-models` repository modelled this one at commit 7328499.
+
+24. **A pull request is judged by its own edited gate (F-SP-1, HIGH).**
+    Everything the checks run is read from the pull request's branch, and
+    the ruleset required no review, so one pull request could switch the
+    control off and get green checks. Confirmed by reading the workflow and
+    the ruleset. Fixed: `.github/CODEOWNERS` owns the gate's files, the
+    ruleset sets `require_code_owner_review: true`, `gate/ruleset.py`
+    (`check_code_owners`) fails the policy stage if that is switched off or
+    a file in `GATE_PATHS` has no owner, and `scripts/gate_changes.py`
+    writes a job-summary line when a pull request touches those files. The
+    limit is stated in the README: with one maintainer this is a lock, and
+    the checks on such a pull request still come from the edited gate. I
+    added `tests/` and all of `scripts/` to the paths asked for, because the
+    `tests` job is a required check and reads both. Tests:
+    `test_ruleset_requires_code_owner_review_with_zero_approvals`,
+    `test_turning_off_code_owner_review_is_a_finding`,
+    `test_every_file_the_gate_reads_has_a_code_owner`,
+    `test_missing_or_partial_codeowners_is_a_finding`,
+    `test_gate_changes_lists_only_owned_files`.
+25. **The workflow stage missed steps and jobs that cannot fail (F-SP-2,
+    MEDIUM).** `continue-on-error`, a trailing `|| true`, and a job-level
+    `if:` were not flagged; GitHub documents that a skipped job reports
+    Success and does not block a merge even when required. Fixed in
+    `gate/scanners.py` (`check_workflow_text` adds `continue-on-error` and
+    `error-swallowed`; new `check_workflow_jobs` adds `job-level-if`). The
+    fixture's `bad.yml` has all three and `expected.toml` requires them.
+    Tests: `test_pin_check_flags_steps_that_cannot_fail`,
+    `test_job_level_if_is_flagged_and_step_level_if_is_not`.
+26. **Nothing compares the live ruleset with the committed one (F-SP-3,
+    MEDIUM).** Not fixed in code: it needs a token with admin read access
+    that cannot be tested here. Stated in the README's ruleset section and
+    known limits, and listed as a next step.
+27. **The secrets stage reports a secret after it is public (F-SP-4, LOW).**
+    The README now says to rotate first and remove second, and the publish
+    steps start with confirming push protection is on.
+
 Not a mistake, but worth knowing: the test suite passed on its first full
 run. That is why the suite includes tests whose job is to show the checks can
 fail (a policy without HIGH is refused, a scanner that returns nothing turns
@@ -190,7 +333,12 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 |---|---|
 | Gate policy table | `python scripts/readme_tables.py --check` (rebuilds it from `security/policy.toml` and compares) |
 | Results table: every local stage PASS on the repository, CAUGHT on the fixture, verdict line and its counts | `python demo.py` rewrites `reports/` and the table. `python -m pytest tests/test_negative_control.py -q` asserts it stage by stage with the real scanners. |
-| A policy without HIGH and CRITICAL is refused; unknown keys are refused | `python -m pytest tests/test_policy.py -q` |
+| A policy without CRITICAL, HIGH and UNKNOWN, or with `unfixed` other than `fail`, is refused; unknown keys are refused | `python -m pytest tests/test_policy.py -q` |
+| HIGH fails at any confidence; an unfixed vulnerability fails unless excepted | `python -m pytest tests/test_engine.py -q -k "confidence or unfixed"` |
+| Scanner config files anywhere in the tree are findings, and in-tree configs are ignored by the scanners; tracked files in skipped directories fail; `./outside.py` is scanned | `python -m pytest tests/test_bypasses.py -q` |
+| A failed scanner, an odd exit code, or a malformed report is an ERROR | `python -m pytest tests/test_parsers.py tests/test_bypasses.py -q` |
+| Code-owner review is required and covers every file the gate reads | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "code_owner or codeowners"` |
+| `continue-on-error`, `\|\| true` and job-level `if:` are flagged | `python -m gate control --stage workflow` and `python -m pytest -q -k "cannot_fail or job_level"` |
 | Exceptions need reason, owner and near expiry; invalid ones suppress nothing | `python -m pytest tests/test_exceptions.py -q` |
 | Fixture `.trivyignore` and invalid exceptions hide nothing | `python -m pytest tests/test_negative_control.py -q -k hide_nothing` |
 | Scanner ignore files are findings | `python -m gate control --stage policy` (look for `suppression-file`) |
@@ -213,7 +361,9 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 Not verifiable from this repository yet, and stated as such in the README:
 anything that happens on GitHub (the workflow run, the image build and scan,
 the SBOM, SARIF upload, Dependabot, the ruleset being accepted and enforced,
-push protection ignoring the fixture key).
+code-owner review blocking a gate change, the `gate_changes.py` summary on a
+real pull request, push protection ignoring the fixture key, and whether the
+live ruleset still matches the committed one).
 
 ## 6. Out of scope
 

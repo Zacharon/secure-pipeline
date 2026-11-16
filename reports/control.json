@@ -8,7 +8,7 @@
       "tool": "gate (built in)",
       "gate_status": "FAIL",
       "control": "CAUGHT",
-      "detail": "gate failed on 10 finding(s), including every required one",
+      "detail": "gate failed on 13 finding(s), including every required one",
       "must_flag": [
         "exception-expired",
         "exception-missing-reason",
@@ -19,6 +19,7 @@
         "ruleset-missing-rule"
       ],
       "flagged": [
+        "codeowners-missing",
         "exception-expired",
         "exception-expiry-too-far",
         "exception-missing-reason",
@@ -34,15 +35,21 @@
       "tool": "actionlint 1.7.12 + pin check",
       "gate_status": "FAIL",
       "control": "CAUGHT",
-      "detail": "gate failed on 4 finding(s), including every required one",
+      "detail": "gate failed on 7 finding(s), including every required one",
       "must_flag": [
         "actionlint-expression",
         "unpinned-action",
         "pull-request-target",
-        "no-top-level-permissions"
+        "no-top-level-permissions",
+        "continue-on-error",
+        "error-swallowed",
+        "job-level-if"
       ],
       "flagged": [
         "actionlint-expression",
+        "continue-on-error",
+        "error-swallowed",
+        "job-level-if",
         "no-top-level-permissions",
         "pull-request-target",
         "unpinned-action"

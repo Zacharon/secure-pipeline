@@ -1,9 +1,13 @@
 # secure-pipeline
 
-A GitHub Actions pipeline that blocks a merge when a security scan finds a
-HIGH or CRITICAL issue, plus the evidence that it really does block: the same
-gate is pointed at a deliberately insecure tree and has to fail there, stage by
-stage, before it is allowed to say the real code is clean.
+A GitHub Actions pipeline designed to block a merge when a security scan finds
+a HIGH or CRITICAL issue, with local evidence that the gate itself fails when
+it should: the same gate is pointed at a deliberately insecure tree and has to
+fail there, stage by stage, before it is allowed to say the real code is clean.
+
+What has been observed is the gate failing and passing on this machine. The
+merge block has not been observed: the workflow has never run on GitHub and
+the branch ruleset that makes its checks required has not been applied.
 
 > **Status: not yet run on GitHub.** This repository has not been pushed, so
 > the workflow has never executed on a runner. Everything below marked "local"
@@ -69,9 +73,12 @@ The last two boxes depend on the ruleset being applied. See
 ## Gate policy
 
 The whole policy is one file, [`security/policy.toml`](security/policy.toml).
-Unknown keys are rejected, and a policy that does not fail on both HIGH and
-CRITICAL is refused, so the gate cannot be weakened by a typo or a quiet edit.
-This table is generated from that file:
+Unknown keys are rejected. A policy that does not fail on CRITICAL, HIGH and
+UNKNOWN, or that lets unfixed vulnerabilities through, is refused, so the gate
+cannot be weakened by a typo or a quiet edit. A HIGH or CRITICAL finding fails
+the build whatever the scanner's confidence and whether or not a fix exists;
+the only way past one is a dated exception (next section). This table is
+generated from that file:
 
 <!-- BEGIN GENERATED: gate-policy -->
 | Stage | Tool | Fails the build on |
@@ -79,12 +86,12 @@ This table is generated from that file:
 | `policy` | gate (built in) | any finding |
 | `workflow` | actionlint 1.7.12 + pin check | any finding |
 | `secrets` | gitleaks 8.30.1 | any finding |
-| `sast` | bandit 1.9.4 | CRITICAL, HIGH, MEDIUM, at MEDIUM confidence or higher |
-| `sca` | trivy 0.76.2 | CRITICAL, HIGH, when a fixed version is published |
-| `iac` | trivy 0.76.2 | CRITICAL, HIGH |
-| `image` | trivy | CRITICAL, HIGH, when a fixed version is published |
+| `sast` | bandit 1.9.4 | CRITICAL, HIGH, UNKNOWN at any confidence; also MEDIUM at MEDIUM confidence or higher |
+| `sca` | trivy 0.76.2 | CRITICAL, HIGH, UNKNOWN, fixed or not |
+| `iac` | trivy 0.76.2 | CRITICAL, HIGH, UNKNOWN |
+| `image` | trivy | CRITICAL, HIGH, UNKNOWN, fixed or not |
 
-Vulnerabilities with no fixed version: reported, do not fail the build. An exception lasts at most 90 days and needs a reason of 20 characters or more.
+A vulnerability with no fixed version fails like any other (`unfixed = "fail"`, the only value the gate accepts). The one way to accept a finding is a dated entry in `security/exceptions.toml`: at most 90 days, with a reason of 20 characters or more.
 <!-- END GENERATED: gate-policy -->
 
 Bandit has no CRITICAL level, and it rates the `pickle.loads` call in the
@@ -100,12 +107,23 @@ the past, or an expiry further out than the limit above. A rejected entry
 suppresses nothing. An entry that matches no finding is reported as unused.
 
 Scanner-native shortcuts are closed. The gate runs Bandit with
-`--ignore-nosec`, gitleaks with `--ignore-gitleaks-allow`, and Trivy with its
-ignore file disabled. A `.trivyignore`, `.gitleaksignore`, `.gitleaks.toml`,
-`.bandit` or actionlint config in the tree is itself a finding, because those
-files carry no reason and never expire.
+`--ignore-nosec` and its own empty `--ini` file (otherwise Bandit obeys a
+`.bandit` file in any subdirectory), gitleaks with `--ignore-gitleaks-allow`
+and without the `GITLEAKS_CONFIG` variables, Trivy with its ignore file and
+`trivy.yaml` disabled, and actionlint with its own empty config. A
+`.trivyignore`, `trivy.yaml`, `.gitleaksignore`, `.gitleaks.toml`, `.bandit`,
+`.semgrepignore` or actionlint config anywhere in the tree is itself a
+finding, because those files carry no reason and never expire. The policy
+allows none of them; the ones inside `fixtures/insecure/` are there to be
+caught.
 
-The file is empty today. Nothing in this repository is excepted.
+Directories the scanners skip (`.venv`, `out` and the others in the policy)
+cannot hide committed files either: the `policy` stage fails if git tracks a
+file under one of them, and a finding in such a file is kept.
+
+The register is empty today. Nothing in this repository is excepted, and the
+tests check the register for invalid entries rather than for emptiness, so
+adding a valid one does not break the build.
 
 ## Proof that the gate fails
 
@@ -123,10 +141,10 @@ Result of the last local run, generated from `reports/gate.json` and
 <!-- BEGIN GENERATED: results -->
 | Stage | Tool | This repository | `fixtures/insecure` | Finding ids that failed the gate in the fixture |
 |---|---|---|---|---|
-| `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-unknown-check`, `suppression-file` |
-| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action` |
+| `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `codeowners-missing`, `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-unknown-check`, `suppression-file` |
+| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action` |
 | `secrets` | gitleaks 8.30.1 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `generic-api-key` |
-| `sast` | bandit 1.9.4 | PASS (0 failing, 4 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
+| `sast` | bandit 1.9.4 | PASS (0 failing, 9 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
 | `sca` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `CVE-2024-49768`, `CVE-2024-49769` |
 | `iac` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `DS-0002` |
 | `image` | trivy | NOT RUN LOCALLY | NOT RUN LOCALLY | - |
@@ -165,16 +183,27 @@ reason in the policy file, and a test fails if a second one appears.
 
 | Stage | Tool | Finds | Does not find |
 |---|---|---|---|
-| `policy` | built into `gate/` | Expired, unexplained or over-long exceptions. Scanner ignore files. A ruleset that requires a check no job produces, or a job the ruleset forgot. | Whether an exception's reason is true. Whether the ruleset is actually applied on GitHub. |
-| `workflow` | actionlint, plus a pin check in `gate/scanners.py` | Workflow syntax and expression errors, untrusted event fields used in `run:`, actions not pinned to a commit SHA, `pull_request_target`, a missing top-level `permissions` block. | Whether a pinned commit is a good one. What a pinned action does at run time. Job-level permissions that are wider than needed. The pin check reads lines, it is not a YAML parser. shellcheck is switched off so local and CI results match. |
-| `secrets` | gitleaks | Known token formats and high-entropy values assigned to key-like names, in the working tree and in git history. | Secrets with no recognisable shape. Whether a found key is live. Secrets kept outside the repository (CI variables, images, chat). |
+| `policy` | built into `gate/` | Expired, unexplained or over-long exceptions. Scanner config and ignore files anywhere in the tree. Committed files in skipped directories. A ruleset that requires a check no job produces, a job the ruleset forgot, a ruleset without code-owner review, a gate file with no code owner. | Whether an exception's reason is true. Whether the ruleset is actually applied on GitHub, or still matches the committed file. |
+| `workflow` | actionlint, plus a pin check in `gate/scanners.py` | Workflow syntax and expression errors, untrusted event fields used in `run:`, actions not pinned to a commit SHA, `pull_request_target`, a missing top-level `permissions` block, `continue-on-error`, a command ending in `\|\| true`, and a job-level `if:` (a skipped job reports Success, so a required check could pass without running). | Whether a pinned commit is a good one. What a pinned action does at run time. Job-level permissions that are wider than needed. Other ways to make a script exit 0 (`set +e`, a wrapper script). The pin check reads lines, it is not a YAML parser. shellcheck is switched off so local and CI results match. |
+| `secrets` | gitleaks | Known token formats and high-entropy values assigned to key-like names, in the working tree and in git history. | Secrets with no recognisable shape. Whether a found key is live. Secrets kept outside the repository (CI variables, images, chat). It reports a secret after it was pushed, when it is already public: see below. |
 | `sast` | Bandit | Risky Python calls by pattern: `shell=True`, `pickle`, `eval`, weak hashes and similar. | Bandit matches syntax, it does not follow data. It cannot tell whether the input is attacker-controlled, and it does not find logic or authorization flaws. Python only. |
 | `sca` | Trivy (`fs`) | Published CVEs in the pinned versions in `requirements*.txt`. | Vulnerabilities nobody has published. Code that was copied in instead of declared. Whether the vulnerable function is reachable. A malicious package with no CVE. |
-| `iac` | Trivy (`config`) | Dockerfile misconfiguration, for example running as root. | Run-time settings such as `docker run` flags or orchestrator manifests, which this repository does not have. Only HIGH and CRITICAL fail: in the fixture, the exposed SSH port is rated MEDIUM and is only reported (see `reports/fixture-findings.txt`). |
+| `iac` | Trivy (`config`) | Dockerfile misconfiguration, for example running as root. | Run-time settings such as `docker run` flags or orchestrator manifests, which this repository does not have. Only HIGH, CRITICAL and unrated findings fail: in the fixture, the exposed SSH port is rated MEDIUM and is only reported (see `reports/fixture-findings.txt`). |
 | `image` | Trivy (`image`), CycloneDX SBOM | Published CVEs in OS packages and Python packages inside the built image. | Software with no package metadata in the image. NOT RUN LOCALLY: it needs a container build. |
 
 A green run means "none of these tools found something the policy counts".
 It does not mean the code is secure.
+
+Every scanner's exit code is checked against what that scanner documents, and
+every report is checked for the fields and values the gate relies on. A
+scanner that crashed, exited oddly, or wrote a report of the wrong shape makes
+the stage an ERROR, never a PASS. So does a severity the policy does not know.
+
+If the `secrets` stage finds a real secret, removing it is the second step.
+First rotate it with whoever issued it: it is already in the pushed history.
+GitHub's push protection, which is on by default for personal accounts,
+blocks many provider-format secrets before the push instead
+([source](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)).
 
 ## The image stage, and what could be checked without Docker
 
@@ -211,9 +240,9 @@ the container's user id is not 0 and that `/healthz` answers.
 
 The gate only blocks merges if GitHub is told the checks are required.
 [`.github/rulesets/main.json`](.github/rulesets/main.json) does that for the
-default branch: pull request required, force pushes and branch deletion
-blocked, no bypass actors, and these status checks required (generated from
-the ruleset and the workflow):
+default branch: pull request required, code-owner review required, force
+pushes and branch deletion blocked, no bypass actors, and these status checks
+required (generated from the ruleset and the workflow):
 
 <!-- BEGIN GENERATED: required-checks -->
 | Required status check | Produced by |
@@ -247,9 +276,23 @@ Things to know before running that:
   enforced.
 - `bypass_actors` is empty, so the owner cannot push to `main` directly
   either. Every change goes through a pull request.
-- `required_approving_review_count` is 0. A solo maintainer cannot approve
-  their own pull request, so requiring one approval would block every merge.
-  The checks are the gate; a second reviewer is not available.
+- `required_approving_review_count` is 0. GitHub does not let a pull
+  request's author approve it
+  ([source](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)),
+  so for a solo maintainer one required approval would block every merge.
+- `require_code_owner_review` is true, and
+  [`.github/CODEOWNERS`](.github/CODEOWNERS) owns the workflow, `gate/`,
+  `security/`, `scripts/`, the requirements files, the fixture and `tests/`.
+  A change to those needs the code owner's approval
+  ([source](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)).
+  **With one maintainer, that means a pull request touching those paths
+  cannot merge at all** until a second code owner is added, or the owner
+  deliberately switches the rule off in the repository settings, which leaves
+  a record. That is the intended trade: changing the gate becomes a visible
+  settings change instead of a green pull request. Pull requests that only
+  touch `app/`, the `Dockerfile` or the docs are unaffected.
+- When a pull request edits those paths, the `gate / policy` job says so in
+  its summary (`scripts/gate_changes.py`).
 - Each check is tied to the GitHub Actions app (`integration_id` 15368), so a
   different app cannot satisfy it by posting a status with the same name.
 
@@ -258,7 +301,15 @@ Drift between the two files is checked, not assumed. The `policy` stage and
 workflow does not define, if a workflow job is missing from the ruleset, or if
 the file stops matching GitHub's published request schema
 (`security/schemas/github-ruleset-create.schema.json`, extracted from GitHub's
-OpenAPI description by `scripts/fetch_ruleset_schema.py`).
+OpenAPI description by `scripts/fetch_ruleset_schema.py`). The same check
+fails if code-owner review is switched off or a file the gate reads loses its
+code owner.
+
+What is not checked: the live ruleset on GitHub. Once applied, anyone with
+admin access can edit or disable it in the settings, and nothing here would
+notice. Comparing the live ruleset with this file
+(`gh api repos/OWNER/REPO/rulesets`) is listed under next steps; it needs a
+token with admin read access, which a workflow does not have by default.
 
 ## Supply chain of the pipeline itself
 
@@ -281,8 +332,10 @@ OpenAPI description by `scripts/fetch_ruleset_schema.py`).
   into a `run:` script. Tests assert both.
 - **Hash-locked Python dependencies.** `requirements*.txt` are compiled with
   hashes and installed with `--require-hashes`.
-- **Dependabot** proposes updates for actions, Python packages and the base
-  image, with a 7-day cooldown before a new release is proposed.
+- **Dependabot** is configured (`.github/dependabot.yml`) to propose updates
+  for actions, Python packages and the base image, with a 7-day cooldown
+  before a new release is proposed. Not observed: it starts working once the
+  repository is on GitHub.
 
 SARIF upload was designed for a **public** repository, where code scanning is
 free. On a private repository code scanning needs GitHub Code Security, so the
@@ -336,9 +389,18 @@ nothing to scan is an error, not a pass.
   that passes today can fail next week with no code change. The weekly
   scheduled run exists for that. The committed reports show the database as
   it was when they were written.
-- Vulnerabilities with no published fix do not fail the build. That is a
-  choice (`unfixed = "report"`), and it means a known, unfixable CRITICAL is
-  only reported.
+- **A pull request is judged by its own edited gate.** The workflow, `gate/`,
+  the policy, the exception register, the scanner pins and the tests are all
+  read from the branch under review. A pull request that weakens the gate
+  gets checks from the weakened gate, and they can be green. Code-owner
+  review on those paths is the control for that, not the checks. With one
+  maintainer it is a lock, not a review (see [Branch ruleset](#branch-ruleset)).
+- Vulnerabilities with no published fix fail the build. Accepting one means a
+  dated entry in `security/exceptions.toml`, renewed at least every 90 days.
+  A vulnerability with no fix can keep a build red for a long time; that is
+  the cost of not letting one through silently.
+- The live ruleset can drift from `.github/rulesets/main.json` once applied.
+  Nothing here checks it.
 - `fixtures/insecure` is excluded from the main gate. Anything put there is
   only looked at by the control, which wants it to be bad. The exclusion is a
   single path with a counted, visible effect, but it is still a hole of that
@@ -351,21 +413,24 @@ nothing to scan is an error, not a pass.
   because nothing has been pushed.
 - The scanner binaries are not updated by Dependabot. They are bumped by hand
   in `security/tools.toml`.
-- The workflow pin check and the check-name expansion are small and
-  line-based or shape-based. They cover this workflow; they are not general
-  tools.
+- The workflow pin check, the check-name expansion and the CODEOWNERS
+  matcher are small and line-based or shape-based. They cover this
+  repository's files; they are not general tools.
 - This is a demonstration of a merge gate. It is not a compliance control and
   makes no compliance claim.
 
 ## What I would do next
 
-1. Push, watch the first run, and fix whatever the runner disagrees with.
+1. Before pushing, confirm push protection is on for the account. Then push,
+   watch the first run, and fix whatever the runner disagrees with.
 2. Apply the ruleset, then open a pull request that adds a vulnerable pin and
    link the blocked merge here as the end-to-end proof.
-3. Cache the Trivy database between jobs, since several jobs each download it.
-4. Sign the image and attach the SBOM as an attestation.
-5. Add a CODEOWNERS rule so changes under `security/`, `fixtures/insecure/`
-   and `.github/` need a second reviewer once there is one.
+3. Fetch the live ruleset with `gh api repos/OWNER/REPO/rulesets/ID` and
+   compare it with the committed file, by hand at first, then as a scheduled
+   job once there is a token to give it.
+4. Add a second code owner, so gate changes get a review instead of a lock.
+5. Cache the Trivy database between jobs, since several jobs each download it.
+6. Sign the image and attach the SBOM as an attestation.
 
 ## License
 

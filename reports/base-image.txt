@@ -2,7 +2,7 @@ BASE IMAGE ONLY. Trivy pulled this image from the registry. It is the FROM line 
 Dockerfile, not the image the Dockerfile builds, so later RUN steps are not reflected.
 
 Security gate. Target: .
-Policy: fail on CRITICAL, HIGH. Vulnerabilities with no fix: reported, do not fail the build.
+Policy: fail on CRITICAL, HIGH, UNKNOWN, fixed or not. Only a dated entry in security/exceptions.toml can accept one.
 
 stage  status  tool          fail build  reported only  excepted  path-excluded
 -----  ------  ------------  ----------  -------------  --------  -------------
@@ -47,8 +47,6 @@ Findings: reported only (below threshold): 14
   [image] CVE-2026-111423  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: Improper authorization via flawed PAC checksum verification
   [image] CVE-2026-112314  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 GSS-RPC client memory leak on XID mismatch retries
   [image] CVE-2026-4738  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): zlib 1.3.2-r1 (fixed in 1.4-r0)  Improper Restriction of Operations within the Bounds of a Memory Buffe ...
-
-Findings: reported only (no fix published): 0
 
 Findings: accepted by exception: 0
 
