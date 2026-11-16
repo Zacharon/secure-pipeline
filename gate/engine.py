@@ -18,6 +18,7 @@ from gate import STAGES
 from gate.exceptions import (
     EXCEPTIONS_FILE,
     ExceptionEntry,
+    find_inline_ignores,
     find_suppression_files,
     load_exceptions,
     tracked_local_only_files,
@@ -139,7 +140,12 @@ def run_stage(
                 EXCEPTIONS_FILE if has_file else f"{EXCEPTIONS_FILE} (absent)",
                 *(rulesets or [".github/rulesets (absent)"]),
             ],
-            findings=[*policy_problems, *find_suppression_files(target, policy.local_only_dirs), *ruleset_problems],
+            findings=[
+                *policy_problems,
+                *find_suppression_files(target, policy.local_only_dirs),
+                *find_inline_ignores(target, policy.local_only_dirs),
+                *ruleset_problems,
+            ],
         )
     elif stage == "image" and not image:
         result.tool = "trivy"

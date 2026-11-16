@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-import shutil
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +22,7 @@ from pathlib import Path
 from gate import STAGES
 from gate.model import Finding
 from gate.policy import Policy, normalize_path
-from gate.tools import ToolError, run
+from gate.tools import ToolError, find_git, run
 
 EXCEPTIONS_FILE = "security/exceptions.toml"
 
@@ -188,7 +188,7 @@ def tracked_local_only_files(target: Path, policy: Policy) -> tuple[frozenset[st
     present = [name for name in policy.local_only_dirs if name != ".git" and (target / name).exists()]
     if not present:
         return frozenset(), []
-    git = shutil.which("git")
+    git = find_git()
     output = None
     if git:
         try:
@@ -219,3 +219,66 @@ def tracked_local_only_files(target: Path, policy: Policy) -> tuple[frozenset[st
         for path in paths
     ]
     return frozenset(paths), findings
+
+
+# Trivy's inline ignore comments, mirroring pkg/iac/ignore/parse.go in the
+# pinned v0.76.2: a line is split on spaces, each word has leading `#`, `/`
+# and `*` removed, and a word starting with one of these prefixes, followed
+# by an `ignore` key with a non-empty id among its `:`-separated pairs, is a
+# rule. Trivy matches the prefix case-sensitively and splits on single spaces;
+# this check is looser on purpose (any case, any whitespace), so everything
+# Trivy would honour is caught. Trivy has no switch to turn these off.
+INLINE_PREFIXES = ("trivy" + ":", "tfsec" + ":")
+INLINE_MAX_BYTES = 5_000_000
+
+
+def inline_ignore_rule(word: str) -> str | None:
+    """The check id a word would ask Trivy to ignore, or None."""
+    word = word.strip().lstrip("#/*")
+    lowered = word.lower()
+    prefix = next((p for p in INLINE_PREFIXES if lowered.startswith(p)), None)
+    if prefix is None:
+        return None
+    segments = word[len(prefix) :].split(":")
+    for index in range(0, len(segments) - 1, 2):
+        if segments[index].strip().lower() == "ignore":
+            rule = segments[index + 1].split("[", 1)[0].strip()
+            if rule:
+                return rule
+    return None
+
+
+def find_inline_ignores(target: Path, local_only_dirs: tuple[str, ...] = (".git",)) -> list[Finding]:
+    """Report every Trivy inline ignore comment in the tree's text files."""
+    findings = []
+    for root, dirs, files in os.walk(target):
+        here = Path(root)
+        if here == target:
+            dirs[:] = [name for name in dirs if name not in local_only_dirs]
+        dirs[:] = sorted(name for name in dirs if name != ".git")
+        for name in sorted(files):
+            path = here / name
+            try:
+                if path.stat().st_size > INLINE_MAX_BYTES:
+                    continue
+                data = path.read_bytes()
+            except OSError:
+                continue
+            if b"\0" in data[:8192]:
+                continue  # binary
+            text = data.decode("utf-8", errors="replace")
+            for number, line in enumerate(text.splitlines(), start=1):
+                for word in re.split(r"\s+", line):
+                    rule = inline_ignore_rule(word)
+                    if rule:
+                        findings.append(
+                            Finding(
+                                stage="policy",
+                                rule_id="inline-ignore",
+                                title=f"Trivy inline ignore for {rule}: Trivy drops that finding before the gate sees it."
+                                f" Use {EXCEPTIONS_FILE} instead.",
+                                path=path.relative_to(target).as_posix(),
+                                line=number,
+                            )
+                        )
+    return findings

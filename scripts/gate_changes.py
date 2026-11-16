@@ -8,8 +8,8 @@ A pull request is judged by the gate code on its own branch, so a pull
 request that edits the workflow, gate/, the policy or the tests can change
 how it is itself judged. This script does not block anything. It makes such
 a change visible in the job summary. The block is code-owner review, set in
-the branch ruleset. "Part of the gate" means a path with an owner in
-.github/CODEOWNERS.
+the branch ruleset. "Part of the gate" means a path matching GATE_PATH_PATTERNS
+in gate/ruleset.py, the same list the CODEOWNERS check uses.
 
 Exit 0 when it could compare, 2 when git could not (for example, the base
 branch was not fetched).
@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -28,20 +27,25 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from gate.ruleset import CODEOWNERS_FILE, codeowners_patterns, owned  # noqa: E402
+from gate.ruleset import is_gate_file  # noqa: E402
+from gate.tools import find_git, scanner_env  # noqa: E402
 
 
-def gate_files(changed: list[str], codeowners: str) -> list[str]:
-    patterns = codeowners_patterns(codeowners)
-    return sorted(path for path in changed if owned(path, patterns))
+def gate_files(changed: list[str]) -> list[str]:
+    return sorted(path for path in changed if is_gate_file(path))
 
 
 def changed_files(base: str, cwd: Path = REPO_ROOT) -> list[str]:
-    git = shutil.which("git")
+    git = find_git()
     if not git:
         raise RuntimeError("git not found")
     result = subprocess.run(
-        [git, "diff", "--name-only", "-z", f"{base}...HEAD"], cwd=cwd, capture_output=True, text=True, check=False
+        [git, "diff", "--name-only", "-z", f"{base}...HEAD"],
+        cwd=cwd,
+        env=scanner_env(),
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if result.returncode != 0:
         raise RuntimeError(f"git diff against {base} failed: {result.stderr.strip()}")
@@ -66,9 +70,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     parser.add_argument("--github-summary", action="store_true", help="also append to the file named by GITHUB_STEP_SUMMARY")
     args = parser.parse_args(argv)
-    owners = REPO_ROOT / CODEOWNERS_FILE
     try:
-        files = gate_files(changed_files(args.base), owners.read_text(encoding="utf-8"))
+        files = gate_files(changed_files(args.base))
     except (OSError, RuntimeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

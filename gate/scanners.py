@@ -10,7 +10,10 @@ ScanError, which makes the stage an ERROR, never a PASS:
   field, or a severity or confidence outside the scanner's documented values
 
 Each scanner is also run with its in-tree configuration switched off, so a
-config file committed anywhere in the tree cannot change what it checks.
+config file committed anywhere in the tree cannot change what it checks; with
+an allowlisted environment (gate/tools.py), so a variable cannot either; and
+never from the scanned tree: Bandit runs as `python -I`, so a `bandit.py`
+there is not imported, and binaries inside the tree are refused.
 """
 
 from __future__ import annotations
@@ -28,7 +31,8 @@ import yaml
 
 from gate.model import Finding
 from gate.policy import SEVERITIES, Policy, normalize_path
-from gate.tools import ToolError, require_tool, run, tail
+from gate.tools import ToolError, require_tool, run, scanner_env, tail
+from gate.workflow_guard import check_workflow_contract
 
 BANDIT_LEVELS = ("LOW", "MEDIUM", "HIGH")
 TRIVY_SCHEMA_VERSION = 2
@@ -57,7 +61,7 @@ def _malformed(tool: str, what: str) -> ScanError:
     return ScanError(f"{tool} report is not in the expected shape: {what}")
 
 
-def _field(item: object, key: str, kind: type, tool: str, where: str, optional: bool = False):
+def _field(item: object, key: str, kind, tool: str, where: str, optional: bool = False):
     """Return item[key] if it has the expected type. A missing optional field returns None."""
     if not isinstance(item, dict):
         raise _malformed(tool, f"{where} is not an object")
@@ -67,7 +71,8 @@ def _field(item: object, key: str, kind: type, tool: str, where: str, optional: 
         raise _malformed(tool, f"{where} has no '{key}'")
     value = item[key]
     if kind is int and isinstance(value, bool) or not isinstance(value, kind):
-        raise _malformed(tool, f"{where} '{key}' is not a {kind.__name__}")
+        label = kind.__name__ if isinstance(kind, type) else " or ".join(k.__name__ for k in kind)
+        raise _malformed(tool, f"{where} '{key}' is not a {label}")
     return value
 
 
@@ -112,18 +117,14 @@ def parse_gitleaks(data: object, source: str) -> list[Finding]:
     return findings
 
 
-# gitleaks reads its config from these variables before looking at the tree.
-GITLEAKS_CONFIG_VARIABLES = ("GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML")
-
-
 def scan_secrets(target: Path, policy: Policy) -> ScanOutput:
-    binary, version = require_tool("gitleaks")
+    binary, version = require_tool("gitleaks", untrusted=target)
     modes = [("dir", "working tree")]
     if (target / ".git").exists():
         modes.append(("git", "git history"))
     findings: list[Finding] = []
     seen: set[tuple[str, str, int]] = set()
-    environment = {key: value for key, value in os.environ.items() if key not in GITLEAKS_CONFIG_VARIABLES}
+    environment = scanner_env()  # drops GITLEAKS_CONFIG, GITLEAKS_CONFIG_TOML and GIT_* variables
     with tempfile.TemporaryDirectory() as scratch:
         # gitleaks has no switch to turn off a .gitleaks.toml or .gitleaksignore at
         # the root of the scanned tree. The policy stage fails the build when one
@@ -158,6 +159,11 @@ def scan_secrets(target: Path, policy: Policy) -> ScanOutput:
 # --- sast: Bandit ------------------------------------------------------------
 
 BANDIT_TEST_ID = re.compile(r"B\d{3}")
+BANDIT_METRIC_FIELDS = (
+    "loc", "nosec",
+    "SEVERITY.HIGH", "SEVERITY.MEDIUM", "SEVERITY.LOW",
+    "CONFIDENCE.HIGH", "CONFIDENCE.MEDIUM", "CONFIDENCE.LOW",
+)  # fmt: skip
 
 
 def parse_bandit(data: object) -> tuple[list[str], list[Finding]]:
@@ -169,6 +175,11 @@ def parse_bandit(data: object) -> tuple[list[str], list[Finding]]:
     errors = _field(data, "errors", list, "bandit", "the report")
     if "_totals" not in metrics:
         raise _malformed("bandit", "metrics has no _totals entry")
+    for name, entry in metrics.items():
+        for key in BANDIT_METRIC_FIELDS:
+            value = _field(entry, key, (int, float), "bandit", f"metrics for {name}")
+            if isinstance(value, bool) or value < 0:
+                raise _malformed("bandit", f"metrics for {name} '{key}' is not a count")
     if errors:
         broken = ", ".join(normalize_path(str(e.get("filename", "?"))) if isinstance(e, dict) else "?" for e in errors)
         raise ScanError(f"bandit could not parse: {broken}")
@@ -220,7 +231,10 @@ def scan_sast(target: Path, policy: Policy) -> ScanOutput:
         # An explicit, empty ini file stops that search.
         trusted_ini = Path(scratch) / "trusted.bandit"
         trusted_ini.write_text("[bandit]\n", encoding="utf-8")
-        command = [sys.executable, "-m", "bandit", "-r", ".", "-f", "json", "-q", "--exit-zero"]
+        # -I: isolated mode. The scanned tree is the working directory, and
+        # without -I a `bandit.py` (or `json.py`) there would be imported instead
+        # of the real one. -I also ignores PYTHON* variables and user site-packages.
+        command = [sys.executable, "-I", "-m", "bandit", "-r", ".", "-f", "json", "-q", "--exit-zero"]
         command += ["--ini", str(trusted_ini)]
         command.append("--ignore-nosec")  # inline `# nosec` comments do not count
         if skipped:
@@ -322,12 +336,32 @@ TRIVY_COMMON = [
     "--skip-version-check",
     "--disable-telemetry",
     "--config", "",  # an in-tree trivy.yaml does not count
+    # Every severity is reported; the gate decides. Passed explicitly so that a
+    # TRIVY_SEVERITY variable could not narrow it even if one got through.
+    "--severity", "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
     "--timeout", "20m",
 ]  # fmt: skip
+# Vulnerability scans only: unfixed vulnerabilities are reported (the policy fails them).
+TRIVY_VULN = ["--ignore-unfixed=false"]
+# Set GATE_TRIVY_SKIP_DB_UPDATE=1 to scan with the cached database, for example
+# offline. It is the gate's own switch, so it shows in the report.
+OFFLINE_VARIABLE = "GATE_TRIVY_SKIP_DB_UPDATE"
+
+
+def _offline() -> bool:
+    return os.environ.get(OFFLINE_VARIABLE, "") == "1"
+
+
+def _vuln_flags() -> list[str]:
+    return TRIVY_VULN + (["--skip-db-update"] if _offline() else [])
+
+
+def _db_note() -> list[str]:
+    return [f"vulnerability database not updated ({OFFLINE_VARIABLE}=1)"] if _offline() else []
 
 
 def _trivy(arguments: list[str], cwd: Path) -> tuple[dict, str]:
-    binary, version = require_tool("trivy")
+    binary, version = require_tool("trivy", untrusted=cwd)
     with tempfile.TemporaryDirectory() as scratch:
         report = Path(scratch) / "trivy.json"
         command = [
@@ -360,13 +394,41 @@ def _skip_dirs(policy: Policy) -> list[str]:
 PIP_MANIFESTS = r"pip:requirements.*\.txt$"
 
 
+def expected_files(target: Path, policy: Policy, matches) -> list[str]:
+    """Files in the tree (outside local-only directories) that a stage must have scanned."""
+    found = []
+    for root, dirs, files in os.walk(target):
+        here = Path(root)
+        if here == target:
+            dirs[:] = [name for name in dirs if name not in policy.local_only_dirs]
+        dirs[:] = [name for name in dirs if name != ".git"]
+        found += [(here / name).relative_to(target).as_posix() for name in files if matches(name)]
+    return sorted(found)
+
+
+def _require_scanned(expected: list[str], targets: list[str], what: str) -> None:
+    """Trivy skips a file it cannot parse, logs it, and exits 0. The file must not just vanish."""
+    missing = sorted(set(expected) - set(targets))
+    if missing:
+        raise ScanError(f"trivy did not scan {', '.join(missing)} (it may not parse as a {what})")
+
+
+def is_pip_manifest(name: str) -> bool:
+    return re.fullmatch(r"requirements.*\.txt", name) is not None
+
+
+def is_dockerfile(name: str) -> bool:
+    return name in ("Dockerfile", "Containerfile") or name.startswith("Dockerfile.") or name.endswith(".dockerfile")
+
+
 def scan_sca(target: Path, policy: Policy) -> ScanOutput:
-    arguments = ["fs", "--scanners", "vuln", "--file-patterns", PIP_MANIFESTS, *_skip_dirs(policy), "."]
+    arguments = ["fs", "--scanners", "vuln", *_vuln_flags(), "--file-patterns", PIP_MANIFESTS, *_skip_dirs(policy), "."]
     data, version = _trivy(arguments, cwd=target)
     targets, findings = parse_trivy_vulnerabilities(data, "sca")
     if not targets:
         raise ScanError("no dependency manifest found: nothing to scan")
-    return ScanOutput(tool=f"trivy {version}", inputs=_mark_excluded(targets, policy), findings=findings)
+    _require_scanned(expected_files(target, policy, is_pip_manifest), targets, "pip requirements file")
+    return ScanOutput(tool=f"trivy {version}", inputs=_mark_excluded(targets, policy) + _db_note(), findings=findings)
 
 
 def scan_iac(target: Path, policy: Policy) -> ScanOutput:
@@ -376,6 +438,7 @@ def scan_iac(target: Path, policy: Policy) -> ScanOutput:
     targets, findings = parse_trivy_misconfigurations(data)
     if not targets:
         raise ScanError("no Dockerfile or other IaC file found: nothing to scan")
+    _require_scanned(expected_files(target, policy, is_dockerfile), targets, "Dockerfile")
     return ScanOutput(tool=f"trivy {version}", inputs=_mark_excluded(targets, policy), findings=findings)
 
 
@@ -383,7 +446,7 @@ def write_sbom(image: str, output: Path) -> str:
     """Write a CycloneDX SBOM for a container image. Returns the Trivy version used."""
     binary, version = require_tool("trivy")
     output.parent.mkdir(parents=True, exist_ok=True)
-    command = [binary, "image", "--format", "cyclonedx", "--output", str(output), *TRIVY_COMMON, image]
+    command = [binary, "image", "--format", "cyclonedx", "--output", str(output), *TRIVY_COMMON, *_vuln_flags(), image]
     result = run(command, cwd=output.parent)
     if result.returncode != 0 or not output.is_file():
         raise ScanError(f"trivy could not write an SBOM for {image}: {tail(result.stderr)}")
@@ -391,11 +454,11 @@ def write_sbom(image: str, output: Path) -> str:
 
 
 def scan_image(target: Path, policy: Policy, image: str) -> ScanOutput:
-    data, version = _trivy(["image", "--scanners", "vuln", image], cwd=target)
+    data, version = _trivy(["image", "--scanners", "vuln", *_vuln_flags(), image], cwd=target)
     targets, findings = parse_trivy_vulnerabilities(data, "image")
     if not targets:
         raise ScanError(f"trivy found no packages in {image}: nothing to scan")
-    return ScanOutput(tool=f"trivy {version}", inputs=targets, findings=findings)
+    return ScanOutput(tool=f"trivy {version}", inputs=targets + _db_note(), findings=findings)
 
 
 # --- workflow: actionlint plus pinning checks --------------------------------
@@ -520,7 +583,7 @@ def scan_workflow(target: Path, policy: Policy) -> ScanOutput:
     if not files:
         raise ScanError("no workflow files under .github/workflows: nothing to lint")
     names = [p.relative_to(target).as_posix() for p in files]
-    binary, version = require_tool("actionlint")
+    binary, version = require_tool("actionlint", untrusted=target)
     with tempfile.TemporaryDirectory() as scratch:
         # An empty config file passed explicitly, so a .github/actionlint.yaml
         # in the tree cannot tell actionlint to ignore errors.
@@ -533,7 +596,7 @@ def scan_workflow(target: Path, policy: Policy) -> ScanOutput:
     findings = actionlint_findings(result.returncode, result.stdout, result.stderr)
     for path, name in zip(files, names):
         text = path.read_text(encoding="utf-8")
-        findings += check_workflow_text(name, text) + check_workflow_jobs(name, text)
+        findings += check_workflow_text(name, text) + check_workflow_jobs(name, text) + check_workflow_contract(name, text)
     return ScanOutput(tool=f"actionlint {version} + pin check", inputs=names, findings=findings)
 
 

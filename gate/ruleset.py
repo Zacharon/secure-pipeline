@@ -21,24 +21,28 @@ request (a recorded bypass):
 * one pull_request rule with require_code_owner_review, and no other rule,
   so its bypass cannot reach the status checks
 * every bypass actor has bypass_mode "pull_request"
-* .github/CODEOWNERS names an owner for every file the gate reads
-  (GATE_PATHS), because a pull request is judged by the gate code on its own
-  branch
+* .github/CODEOWNERS gives an owner to every tracked file the gate reads
+  (GATE_PATH_PATTERNS), evaluated as GitHub does: last match wins, an
+  ownerless line clears ownership, an invalid line is skipped. A pull request
+  is judged by the gate code on its own branch, so these files need review.
+
+Both: conditions.ref_name.include covers the default branch and exclude is
+empty, since an exclude can quietly take the default branch out.
 """
 
 from __future__ import annotations
 
-import fnmatch
 import itertools
 import json
+import os
 import re
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 import jsonschema
 import yaml
 
 from gate.model import Finding
-from gate.tools import REPO_ROOT
+from gate.tools import REPO_ROOT, find_git, run
 
 RULESET_DIR = ".github/rulesets"
 WORKFLOW_DIR = ".github/workflows"
@@ -47,24 +51,17 @@ REQUIRED_RULES = ("pull_request", "required_status_checks", "deletion", "non_fas
 CODEOWNERS_FILE = ".github/CODEOWNERS"
 MAIN_RULESET = ".github/rulesets/main.json"
 CODE_OWNER_RULESET = ".github/rulesets/gate-code-owners.json"
-# Files a pull request can edit to change how it is itself judged. Each must
-# have a code owner. One representative file per directory is enough, because
-# the check is that some CODEOWNERS pattern covers it.
-GATE_PATHS = (
-    ".github/workflows/security-gate.yml",
-    ".github/rulesets/main.json",
-    ".github/CODEOWNERS",
-    ".github/dependabot.yml",
-    "gate/engine.py",
-    "gate/scanners.py",
-    "security/policy.toml",
-    "security/exceptions.toml",
-    "security/tools.toml",
-    "scripts/install_scanners.py",
-    "requirements.txt",
-    "requirements-dev.txt",
-    "fixtures/insecure/expected.toml",
-    "tests/conftest.py",
+# Files a pull request can edit to change how it is itself judged: everything
+# a required check reads. CODEOWNERS syntax. Every tracked file matching one of
+# these must have a code owner under CODEOWNERS' own last-match-wins rules.
+GATE_PATH_PATTERNS = (
+    "/.github/",
+    "/gate/",
+    "/security/",
+    "/scripts/",
+    "/requirements*",
+    "/fixtures/insecure/",
+    "/tests/",
 )
 MATRIX_VALUE = re.compile(r"\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}")
 EXPRESSION = re.compile(r"\$\{\{")
@@ -128,44 +125,104 @@ def workflow_check_names(target: Path) -> dict[str, str]:
                 raise RulesetError(f"{relative}: job '{job_id}' is not a mapping")
             try:
                 for name in job_check_names(str(job_id), job):
+                    if name in names:
+                        raise RulesetError(f"check name '{name}' is produced twice ({names[name]}), so one job can stand in for another")
                     names[name] = relative
             except RulesetError as error:
                 raise RulesetError(f"{relative}: {error}") from None
     return names
 
 
-def codeowners_patterns(text: str) -> list[str]:
-    """The path patterns of a CODEOWNERS file, in order. Lines with no owner are skipped."""
-    patterns = []
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].strip()
-        parts = line.split()
-        if len(parts) >= 2:
-            patterns.append(parts[0])
-    return patterns
+def pattern_regex(pattern: str) -> re.Pattern:
+    """A CODEOWNERS pattern as a regular expression over repository-relative paths.
 
-
-def owned(path: str, patterns: list[str]) -> bool:
-    """Whether a CODEOWNERS pattern covers `path`.
-
-    A subset of the gitignore-style syntax, enough for this repository:
-    `/dir/` (a directory and everything under it), `/file`, `/name*`, and
-    unanchored `name` or `*.ext`, which match at any depth.
+    gitignore rules as GitHub applies them: a slash at the start or in the
+    middle anchors the pattern to the root; otherwise it matches at any
+    depth. `*` and `?` stay within one path segment and `**` crosses them. A
+    pattern naming a directory covers everything under it, except that a
+    wildcard in the last segment matches only that level (`docs/*` does not
+    cover `docs/a/b.md`).
     """
-    for pattern in patterns:
-        anchored = pattern.startswith("/")
-        body = pattern.lstrip("/")
-        if body.endswith("/"):
-            prefix = body.rstrip("/")
-            hit = path == prefix or path.startswith(prefix + "/") or (not anchored and f"/{prefix}/" in f"/{path}")
-        elif anchored or "/" in body:
-            hit = fnmatch.fnmatchcase(path, body) and "/" not in path[len(body.split("*")[0]):]
-            hit = hit or path.startswith(body + "/")
+    anchored = pattern.startswith("/") or "/" in pattern.rstrip("/")
+    body = pattern.strip("/")
+    out, index = "", 0
+    while index < len(body):
+        if body.startswith("**/", index):
+            out, index = out + "(?:.*/)?", index + 3
+        elif body.startswith("**", index):
+            out, index = out + ".*", index + 2
+        elif body[index] == "*":
+            out, index = out + "[^/]*", index + 1
+        elif body[index] == "?":
+            out, index = out + "[^/]", index + 1
         else:
-            hit = fnmatch.fnmatchcase(PurePosixPath(path).name, body)
-        if hit:
-            return True
-    return False
+            out, index = out + re.escape(body[index]), index + 1
+    last = body.rsplit("/", 1)[-1]
+    if pattern.endswith("/"):
+        suffix = "/.*$"
+    elif ("*" in last or "?" in last) and last != "**":
+        suffix = "$"
+    else:
+        suffix = "(?:/.*)?$"
+    return re.compile(("^" if anchored else "^(?:.*/)?") + out + suffix)
+
+
+# `@user` (GitHub logins: letters, digits, single hyphens, 39 characters),
+# `@org/team`, or an email address.
+OWNER = re.compile(
+    r"@[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9][A-Za-z0-9._-]*)?"
+    r"|[^@\s]+@[^@\s]+\.[^@\s]+"
+)
+
+
+def parse_codeowners(text: str) -> tuple[list[tuple[re.Pattern, tuple[str, ...]]], list[tuple[int, str]]]:
+    """Return (rules in file order, invalid lines). GitHub skips invalid lines, and so does this."""
+    rules, invalid = [], []
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        line = line.split(" #", 1)[0].strip()
+        pattern, *owners = line.split()
+        if pattern.startswith(("!", "\\#")) or "[" in pattern or "]" in pattern:
+            invalid.append((number, f"pattern '{pattern}' uses syntax CODEOWNERS does not support"))
+            continue
+        bad = [owner for owner in owners if not OWNER.fullmatch(owner)]
+        if bad:
+            invalid.append((number, f"owner {', '.join(bad)} is not @user, @org/team or an email address"))
+            continue
+        rules.append((pattern_regex(pattern), tuple(owners)))
+    return rules, invalid
+
+
+def effective_owners(path: str, rules: list[tuple[re.Pattern, tuple[str, ...]]]) -> tuple[str, ...]:
+    """Owners of `path`: the last matching rule wins, and a rule with no owners clears ownership."""
+    owners: tuple[str, ...] = ()
+    for regex, rule_owners in rules:
+        if regex.match(path):
+            owners = rule_owners
+    return owners
+
+
+GATE_PATH_REGEXES = tuple(pattern_regex(pattern) for pattern in GATE_PATH_PATTERNS)
+
+
+def is_gate_file(path: str) -> bool:
+    return any(regex.match(path) for regex in GATE_PATH_REGEXES)
+
+
+def repository_files(target: Path) -> list[str]:
+    """Tracked files when `target` is in a git checkout, otherwise every file on disk (skipping .git)."""
+    git = find_git()
+    if git:
+        result = run([git, "-C", str(target), "ls-files", "-z"], cwd=target, timeout=60)
+        if result.returncode == 0:
+            return sorted(path for path in result.stdout.split("\0") if path)
+    files = []
+    for root, dirs, names in os.walk(target):
+        dirs[:] = [name for name in dirs if name != ".git"]
+        files += [(Path(root) / name).relative_to(target).as_posix() for name in names]
+    return sorted(files)
 
 
 def required_contexts(ruleset: dict) -> list[str]:
@@ -205,9 +262,18 @@ def _common(path: str, ruleset: object) -> list[Finding] | None:
         findings.append(_finding("ruleset-not-enforced", f"enforcement is '{ruleset['enforcement']}', not 'active'", path))
     if ruleset.get("target", "branch") != "branch":
         findings.append(_finding("ruleset-not-enforced", "target is not 'branch'", path))
-    include = ((ruleset.get("conditions") or {}).get("ref_name") or {}).get("include") or []
-    if "~DEFAULT_BRANCH" not in include:
-        findings.append(_finding("ruleset-not-enforced", "conditions do not include ~DEFAULT_BRANCH", path))
+    ref_name = (ruleset.get("conditions") or {}).get("ref_name") or {}
+    include = ref_name.get("include") or []
+    if not {"~DEFAULT_BRANCH", "~ALL"} & set(include):
+        findings.append(_finding("ruleset-not-enforced", "conditions.ref_name.include does not cover the default branch", path))
+    if ref_name.get("exclude"):
+        findings.append(
+            _finding(
+                "ruleset-branch-excluded",
+                f"conditions.ref_name.exclude is not empty ({', '.join(map(str, ref_name['exclude']))}): it can take the default branch out",
+                path,
+            )
+        )
     return findings
 
 
@@ -275,15 +341,21 @@ def check_code_owner_ruleset(path: str, ruleset: object) -> list[Finding]:
     return findings
 
 
-def check_codeowners_file(codeowners: str | None) -> list[Finding]:
+def check_codeowners_file(codeowners: str | None, files: list[str]) -> list[Finding]:
+    """Every gate file in `files` must have an owner, evaluated the way GitHub does."""
     if codeowners is None:
         return [_finding("codeowners-missing", f"no {CODEOWNERS_FILE}: nobody owns the gate's own files", CODEOWNERS_FILE)]
-    patterns = codeowners_patterns(codeowners)
-    return [
-        _finding("codeowners-gap", f"{gate_path} has no code owner, so a change to it needs no review", CODEOWNERS_FILE)
-        for gate_path in GATE_PATHS
-        if not owned(gate_path, patterns)
+    rules, invalid = parse_codeowners(codeowners)
+    findings = [
+        Finding(stage="policy", rule_id="codeowners-invalid-line", title=f"{why}; GitHub skips this line", path=CODEOWNERS_FILE, line=number)
+        for number, why in invalid
     ]
+    findings += [
+        _finding("codeowners-gap", f"{path} has no code owner, so a change to it needs no review", CODEOWNERS_FILE)
+        for path in files
+        if is_gate_file(path) and not effective_owners(path, rules)
+    ]
+    return findings
 
 
 def _load(path: Path, relative: str) -> tuple[object, list[Finding]]:
@@ -325,5 +397,6 @@ def find_ruleset_problems(target: Path) -> tuple[list[str], list[Finding]]:
             _finding("ruleset-no-code-owner-review", f"no {CODE_OWNER_RULESET}: changes to the gate need no review", RULESET_DIR)
         )
     owners_file = target / CODEOWNERS_FILE
-    findings += check_codeowners_file(owners_file.read_text(encoding="utf-8") if owners_file.is_file() else None)
+    codeowners = owners_file.read_text(encoding="utf-8") if owners_file.is_file() else None
+    findings += check_codeowners_file(codeowners, repository_files(target) if codeowners is not None else [])
     return relatives, findings
