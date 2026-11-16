@@ -13,7 +13,7 @@ image     NOT RUN  trivy                          -           -              -  
 
 Verdict: PASS
 
-[policy] scanned: security/policy.toml, security/exceptions.toml, .github/rulesets/main.json
+[policy] scanned: security/policy.toml, security/exceptions.toml, .github/rulesets/gate-code-owners.json, .github/rulesets/main.json
 [workflow] scanned: .github/workflows/security-gate.yml
 [secrets] scanned: working tree, git history
 [sast] scanned: 31 Python files, rule(s) B101 skipped by policy

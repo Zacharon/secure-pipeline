@@ -30,7 +30,7 @@ say what was not run; no compliance claims.
 | Policy in `security/policy.toml`, strictly validated | Scanner-native flags (`--severity`, `--exit-code`) | A reader can see the whole gate in one screen. Unknown keys and a policy without HIGH and CRITICAL are refused, so the gate cannot be weakened silently. |
 | CRITICAL, HIGH and UNKNOWN fail in every severity stage, at any confidence; `sast` also fails on MEDIUM at MEDIUM confidence or higher | HIGH and CRITICAL only; a confidence floor for every severity | Bandit has no CRITICAL and rates `pickle.loads` as MEDIUM (rule B301 in `reports/fixture-findings.txt`), so MEDIUM is added. A confidence floor on HIGH let a HIGH through with no exception, which the round-2 review caught; HIGH now fails at any confidence (orchestrator's decision). UNKNOWN is Trivy's value for a vulnerability nobody has rated: it fails, because unrated is not low. |
 | Unfixed vulnerabilities fail like any other; `unfixed = "fail"` is the only accepted value | `unfixed = "report"` (the first design) | Changed in round 2 on the orchestrator's decision. `report` let an unfixable CRITICAL through with no record of anyone accepting it. Accepting one now takes a dated, owned exception, which is the point of having a register. Cost: a vulnerability with no fix keeps the build red until someone writes that entry. |
-| A gate change needs code-owner review: `.github/CODEOWNERS` plus `require_code_owner_review: true`, with 0 required approvals | Rely on the checks alone; require 1 approval | A pull request is judged by the gate code on its own branch, so the checks cannot guard their own edits (threat-model finding F-SP-1). One required approval would block every merge for a solo maintainer, since GitHub does not let an author approve their own pull request. Code-owner review blocks only pull requests that touch the gate's files. With one maintainer that is a lock, lifted by adding a second owner or by a deliberate settings change; both are visible. |
+| Two rulesets: `main.json` (checks, pull request, no force push or deletion, no bypass) and `gate-code-owners.json` (code-owner review only, bypassable by the admin role in `pull_request` mode); 0 required approvals | One ruleset with code-owner review and no bypass (round 2); rely on the checks alone; require 1 approval | A pull request is judged by the gate code on its own branch, so the checks cannot guard their own edits (threat-model F-SP-1). With one ruleset and no bypass, a solo owner could never merge a gate change. The orchestrator chose the split. GitHub aggregates rulesets and grants bypass per ruleset, so the bypass reaches code-owner review and nothing else, and every use of it is a recorded pull request merge. That is an audit record, not a second reviewer. |
 | One exception route (`security/exceptions.toml`) with reason, owner, expiry; 90-day cap; scanner-native ignores and in-tree configs disabled by flags, and their files treated as findings anywhere in the tree | `.trivyignore`, `# nosec`, `gitleaks:allow` | Those have no reason and never expire. Flags alone are not enough (gitleaks cannot be told to ignore a root `.gitleaks.toml`), and a file check alone is not enough (it checked only the root until round 2), so both are used. |
 | Scanner exit codes and report shapes are validated; anything unexpected is an ERROR | Trust any parseable JSON | A crashed scanner that leaves a partial or empty report is the quietest way for a gate to pass. Bandit and gitleaks run with "exit 0 regardless of findings", so any other code is a failure; actionlint exit 1 must come with findings and exit 0 without; Trivy must report SchemaVersion 2 and a Target, Class and Type for every result. |
 | Negative control as a first-class command (`python -m gate control`) with required finding ids per stage in `fixtures/insecure/expected.toml` | Only assert "exit code non-zero" | A stage can fail for the wrong reason (a crash, a different finding). Requiring named ids makes "caught" mean something. |
@@ -317,6 +317,30 @@ The `threat-models` repository modelled this one at commit 7328499.
     The README now says to rotate first and remove second, and the publish
     steps start with confirming push protection is on.
 
+### Round 3: the single ruleset locked the owner out
+
+28. **Round 2's fix for F-SP-1 made the repository unusable for its owner.**
+    One ruleset with `require_code_owner_review: true` and no bypass meant a
+    solo maintainer could never merge a pull request touching the gate paths,
+    which include `tests/` and `scripts/`. I reported the consequence but
+    built it anyway. The orchestrator split the ruleset. Verified first in
+    GitHub's docs: rulesets on one branch are aggregated and bypass is
+    granted per ruleset (stated as "bypass permissions for your ruleset",
+    not as an explicit cross-ruleset rule); "For pull requests only" means
+    the actor must open a pull request and can then bypass and merge it,
+    with a trail in the audit log. Not found in GitHub's docs: the
+    `RepositoryRole` id for admin. `5` comes from public ruleset exports
+    (Azure/azure-sdk-tools uses the same two-file layout) and is marked as
+    unverified in the README. `gate/ruleset.py` now checks the two files
+    separately (`check_ruleset` for `main.json`, which still fails on any
+    bypass actor, and `check_code_owner_ruleset`, which requires code-owner
+    review, `pull_request` as every bypass mode, and no other rule).
+    Tests: `test_code_owner_review_lives_in_its_own_bypassable_ruleset`,
+    `test_code_owner_bypass_that_is_not_pull_request_only_is_a_finding`,
+    `test_status_checks_moved_into_the_bypassable_ruleset_is_a_finding`,
+    `test_missing_code_owner_ruleset_is_a_finding`,
+    `test_weakened_ruleset_is_a_finding`.
+
 Not a mistake, but worth knowing: the test suite passed on its first full
 run. That is why the suite includes tests whose job is to show the checks can
 fail (a policy without HIGH is refused, a scanner that returns nothing turns
@@ -337,7 +361,7 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | HIGH fails at any confidence; an unfixed vulnerability fails unless excepted | `python -m pytest tests/test_engine.py -q -k "confidence or unfixed"` |
 | Scanner config files anywhere in the tree are findings, and in-tree configs are ignored by the scanners; tracked files in skipped directories fail; `./outside.py` is scanned | `python -m pytest tests/test_bypasses.py -q` |
 | A failed scanner, an odd exit code, or a malformed report is an ERROR | `python -m pytest tests/test_parsers.py tests/test_bypasses.py -q` |
-| Code-owner review is required and covers every file the gate reads | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "code_owner or codeowners"` |
+| Code-owner review is required in its own ruleset, bypassable only through a pull request merge, and covers every file the gate reads; `main.json` has no bypass | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "code_owner or codeowners or weakened"` |
 | `continue-on-error`, `\|\| true` and job-level `if:` are flagged | `python -m gate control --stage workflow` and `python -m pytest -q -k "cannot_fail or job_level"` |
 | Exceptions need reason, owner and near expiry; invalid ones suppress nothing | `python -m pytest tests/test_exceptions.py -q` |
 | Fixture `.trivyignore` and invalid exceptions hide nothing | `python -m pytest tests/test_negative_control.py -q -k hide_nothing` |

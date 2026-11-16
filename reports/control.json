@@ -8,7 +8,7 @@
       "tool": "gate (built in)",
       "gate_status": "FAIL",
       "control": "CAUGHT",
-      "detail": "gate failed on 13 finding(s), including every required one",
+      "detail": "gate failed on 14 finding(s), including every required one",
       "must_flag": [
         "exception-expired",
         "exception-missing-reason",
@@ -26,6 +26,7 @@
         "exception-no-expiry",
         "ruleset-job-not-required",
         "ruleset-missing-rule",
+        "ruleset-no-code-owner-review",
         "ruleset-unknown-check",
         "suppression-file"
       ]

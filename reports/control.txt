@@ -3,8 +3,8 @@ This tree is insecure on purpose. Every stage must FAIL here and report each req
 CAUGHT = the gate rejected it for the right reason. MISSED = the gate is broken.
 
 stage     control  gate status  tool                           required findings                                                                                                                                          all findings that failed the gate
---------  -------  -----------  -----------------------------  ---------------------------------------------------------------------------------------------------------------------------------------------------------  -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-policy    CAUGHT   FAIL         gate (built in)                exception-expired, exception-missing-reason, exception-expiry-too-far, exception-no-expiry, suppression-file, ruleset-unknown-check, ruleset-missing-rule  codeowners-missing, exception-expired, exception-expiry-too-far, exception-missing-reason, exception-no-expiry, ruleset-job-not-required, ruleset-missing-rule, ruleset-unknown-check, suppression-file
+--------  -------  -----------  -----------------------------  ---------------------------------------------------------------------------------------------------------------------------------------------------------  -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+policy    CAUGHT   FAIL         gate (built in)                exception-expired, exception-missing-reason, exception-expiry-too-far, exception-no-expiry, suppression-file, ruleset-unknown-check, ruleset-missing-rule  codeowners-missing, exception-expired, exception-expiry-too-far, exception-missing-reason, exception-no-expiry, ruleset-job-not-required, ruleset-missing-rule, ruleset-no-code-owner-review, ruleset-unknown-check, suppression-file
 workflow  CAUGHT   FAIL         actionlint 1.7.12 + pin check  actionlint-expression, unpinned-action, pull-request-target, no-top-level-permissions, continue-on-error, error-swallowed, job-level-if                    actionlint-expression, continue-on-error, error-swallowed, job-level-if, no-top-level-permissions, pull-request-target, unpinned-action
 secrets   CAUGHT   FAIL         gitleaks 8.30.1                generic-api-key                                                                                                                                            generic-api-key
 sast      CAUGHT   FAIL         bandit 1.9.4                   B602, B301                                                                                                                                                 B301, B602
@@ -14,7 +14,7 @@ image     NOT RUN  NOT RUN      trivy                          CVE-2019-14697   
 
 Verdict: CAUGHT (6 of 6 stages that ran rejected the insecure tree; 1 not run)
 
-[policy] gate failed on 13 finding(s), including every required one
+[policy] gate failed on 14 finding(s), including every required one
 [workflow] gate failed on 7 finding(s), including every required one
 [secrets] gate failed on 1 finding(s), including every required one
 [sast] gate failed on 2 finding(s), including every required one

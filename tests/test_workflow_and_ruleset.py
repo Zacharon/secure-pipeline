@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import shutil
 
 import pytest
 import yaml
@@ -13,6 +14,8 @@ from conftest import REPO_ROOT
 from gate.ruleset import (
     GATE_PATHS,
     RulesetError,
+    check_code_owner_ruleset,
+    check_codeowners_file,
     check_ruleset,
     codeowners_patterns,
     owned,
@@ -26,6 +29,8 @@ from gate.scanners import check_workflow_jobs, check_workflow_text
 
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security-gate.yml"
 RULESET = REPO_ROOT / ".github" / "rulesets" / "main.json"
+OWNER_RULESET = REPO_ROOT / ".github" / "rulesets" / "gate-code-owners.json"
+ADMIN_ROLE_ID = 5  # RepositoryRole id GitHub uses for admin; not in GitHub's docs, see DIRECTION.md
 CODEOWNERS = (REPO_ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
 GITHUB_ACTIONS_APP_ID = 15368
 
@@ -38,6 +43,11 @@ def workflow() -> dict:
 @pytest.fixture()
 def ruleset() -> dict:
     return json.loads(RULESET.read_text(encoding="utf-8"))
+
+
+@pytest.fixture()
+def owner_ruleset() -> dict:
+    return json.loads(OWNER_RULESET.read_text(encoding="utf-8"))
 
 
 def steps(workflow):
@@ -166,7 +176,7 @@ def test_ruleset_requires_exactly_the_checks_the_workflow_defines(ruleset):
 
 def test_ruleset_has_no_findings_in_this_repository():
     files, findings = find_ruleset_problems(REPO_ROOT)
-    assert files == [".github/rulesets/main.json"] and findings == []
+    assert files == [".github/rulesets/gate-code-owners.json", ".github/rulesets/main.json"] and findings == []
 
 
 def test_ruleset_blocks_force_push_and_deletion_and_requires_a_pull_request(ruleset):
@@ -180,8 +190,12 @@ def test_required_checks_must_come_from_github_actions(ruleset):
     assert all(check["integration_id"] == GITHUB_ACTIONS_APP_ID for check in checks)
 
 
-def checked(ruleset, codeowners=CODEOWNERS):
-    return rule_ids(check_ruleset("main.json", ruleset, workflow_check_names(REPO_ROOT), codeowners))
+def checked(ruleset):
+    return rule_ids(check_ruleset("main.json", ruleset, workflow_check_names(REPO_ROOT)))
+
+
+def owner_checked(ruleset):
+    return rule_ids(check_code_owner_ruleset("gate-code-owners.json", ruleset))
 
 
 def test_ruleset_naming_a_check_the_workflow_does_not_define_is_a_finding(ruleset):
@@ -193,7 +207,7 @@ def test_ruleset_naming_a_check_the_workflow_does_not_define_is_a_finding(rulese
 def test_renaming_a_workflow_job_breaks_the_ruleset_check(ruleset):
     names = dict(workflow_check_names(REPO_ROOT))
     names["security tests"] = names.pop("tests")
-    found = check_ruleset("main.json", ruleset, names, CODEOWNERS)
+    found = check_ruleset("main.json", ruleset, names)
     assert rule_ids(found) == ["ruleset-job-not-required", "ruleset-unknown-check"]
 
 
@@ -209,8 +223,9 @@ def test_weakened_ruleset_is_a_finding(ruleset):
     force_push = copy.deepcopy(ruleset)
     force_push["rules"] = [r for r in force_push["rules"] if r["type"] != "non_fast_forward"]
     assert checked(force_push) == ["ruleset-missing-rule"]
-    bypass = {**copy.deepcopy(ruleset), "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]}
-    assert checked(bypass) == ["ruleset-bypass-actor"]
+    for mode in ("always", "pull_request"):  # main.json takes no bypass actor of any kind
+        actor = {"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": mode}
+        assert checked({**copy.deepcopy(ruleset), "bypass_actors": [actor]}) == ["ruleset-bypass-actor"], mode
     other_branch = copy.deepcopy(ruleset)
     other_branch["conditions"]["ref_name"]["include"] = ["refs/heads/release"]
     assert checked(other_branch) == ["ruleset-not-enforced"]
@@ -219,16 +234,50 @@ def test_weakened_ruleset_is_a_finding(ruleset):
 # --- the gate judging its own changes (threat-model F-SP-1) ---------------------
 
 
-def test_ruleset_requires_code_owner_review_with_zero_approvals(ruleset):
-    params = next(r for r in ruleset["rules"] if r["type"] == "pull_request")["parameters"]
+def test_code_owner_review_lives_in_its_own_bypassable_ruleset(ruleset, owner_ruleset):
+    """main.json: nobody bypasses. gate-code-owners.json: the admin role, by merging a pull request only."""
+    main_params = next(r for r in ruleset["rules"] if r["type"] == "pull_request")["parameters"]
+    assert main_params["require_code_owner_review"] is False  # true here would re-lock: main.json has no bypass
+    assert schema_errors(owner_ruleset) == []
+    assert [r["type"] for r in owner_ruleset["rules"]] == ["pull_request"]
+    params = owner_ruleset["rules"][0]["parameters"]
     assert params["require_code_owner_review"] is True
     assert params["required_approving_review_count"] == 0  # a solo maintainer cannot approve their own PR
+    assert owner_ruleset["bypass_actors"] == [
+        {"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+    ]
+    assert owner_checked(owner_ruleset) == []
 
 
-def test_turning_off_code_owner_review_is_a_finding(ruleset):
-    params = next(r for r in ruleset["rules"] if r["type"] == "pull_request")["parameters"]
-    params["require_code_owner_review"] = False
-    assert checked(ruleset) == ["ruleset-no-code-owner-review"]
+def test_turning_off_code_owner_review_is_a_finding(owner_ruleset):
+    owner_ruleset["rules"][0]["parameters"]["require_code_owner_review"] = False
+    assert owner_checked(owner_ruleset) == ["ruleset-no-code-owner-review"]
+
+
+def test_code_owner_bypass_that_is_not_pull_request_only_is_a_finding(owner_ruleset):
+    owner_ruleset["bypass_actors"][0]["bypass_mode"] = "always"
+    assert owner_checked(owner_ruleset) == ["ruleset-bypass-not-pull-request"]
+    owner_ruleset["bypass_actors"][0]["bypass_mode"] = "exempt"
+    assert owner_checked(owner_ruleset) == ["ruleset-bypass-not-pull-request"]
+    del owner_ruleset["bypass_actors"][0]["bypass_mode"]  # GitHub's default is "always"
+    assert owner_checked(owner_ruleset) == ["ruleset-bypass-not-pull-request"]
+
+
+def test_status_checks_moved_into_the_bypassable_ruleset_is_a_finding(ruleset, owner_ruleset):
+    owner_ruleset["rules"].append(next(r for r in ruleset["rules"] if r["type"] == "required_status_checks"))
+    assert owner_checked(owner_ruleset) == ["ruleset-rule-in-bypassable-ruleset"]
+
+
+def test_missing_code_owner_ruleset_is_a_finding(tmp_path):
+    (tmp_path / ".github").mkdir()
+    shutil.copytree(REPO_ROOT / ".github" / "workflows", tmp_path / ".github" / "workflows")
+    (tmp_path / ".github" / "rulesets").mkdir()
+    shutil.copy(RULESET, tmp_path / ".github" / "rulesets" / "main.json")
+    shutil.copy(REPO_ROOT / ".github" / "CODEOWNERS", tmp_path / ".github" / "CODEOWNERS")
+    _, findings = find_ruleset_problems(tmp_path)
+    assert rule_ids(findings) == ["ruleset-no-code-owner-review"]
+    (tmp_path / ".github" / "rulesets" / "extra.json").write_text("{}", encoding="utf-8")
+    assert "ruleset-unknown-file" in rule_ids(find_ruleset_problems(tmp_path)[1])
 
 
 def test_every_file_the_gate_reads_has_a_code_owner():
@@ -237,10 +286,11 @@ def test_every_file_the_gate_reads_has_a_code_owner():
     assert all((REPO_ROOT / path).is_file() for path in GATE_PATHS), "GATE_PATHS names a file that does not exist"
 
 
-def test_missing_or_partial_codeowners_is_a_finding(ruleset):
-    assert checked(ruleset, None) == ["codeowners-missing"]
+def test_missing_or_partial_codeowners_is_a_finding():
+    assert check_codeowners_file(CODEOWNERS) == []
+    assert rule_ids(check_codeowners_file(None)) == ["codeowners-missing"]
     without_gate = "\n".join(line for line in CODEOWNERS.splitlines() if not line.startswith("/gate/"))
-    assert checked(ruleset, without_gate) == ["codeowners-gap"]
+    assert rule_ids(check_codeowners_file(without_gate)) == ["codeowners-gap"]
 
 
 def test_codeowners_matching():
@@ -308,4 +358,4 @@ def test_invalid_json_ruleset_is_a_finding(tmp_path):
     folder.mkdir(parents=True)
     (folder / "main.json").write_text("{", encoding="utf-8")
     _, findings = find_ruleset_problems(tmp_path)
-    assert rule_ids(findings) == ["ruleset-invalid"]
+    assert "ruleset-invalid" in rule_ids(findings)

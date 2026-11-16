@@ -3,7 +3,7 @@ Policy: fail on CRITICAL, HIGH, UNKNOWN, fixed or not. Only a dated entry in sec
 
 stage     status   tool                           fail build  reported only  excepted  path-excluded
 --------  -------  -----------------------------  ----------  -------------  --------  -------------
-policy    FAIL     gate (built in)                13          0              0         0
+policy    FAIL     gate (built in)                14          0              0         0
 workflow  FAIL     actionlint 1.7.12 + pin check  7           0              0         0
 secrets   FAIL     gitleaks 8.30.1                1           0              0         0
 sast      FAIL     bandit 1.9.4                   2           2              0         0
@@ -21,8 +21,9 @@ Verdict: FAIL
 [iac] scanned: Dockerfile
 [image] NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.
 
-Findings: fails the build: 26
-  [policy] codeowners-missing  N/A  .github/rulesets/main.json:1  no .github/CODEOWNERS: nobody owns the gate's own files
+Findings: fails the build: 27
+  [policy] codeowners-missing  N/A  .github/CODEOWNERS:1  no .github/CODEOWNERS: nobody owns the gate's own files
+  [policy] ruleset-no-code-owner-review  N/A  .github/rulesets:1  no .github/rulesets/gate-code-owners.json: changes to the gate need no review
   [policy] ruleset-job-not-required  N/A  .github/rulesets/main.json:1  job 'greet' in .github/workflows/bad.yml is not a required check
   [policy] ruleset-job-not-required  N/A  .github/rulesets/main.json:1  job 'scan' in .github/workflows/bad.yml is not a required check
   [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'pull_request' rule

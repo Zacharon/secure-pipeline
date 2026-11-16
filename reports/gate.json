@@ -21,6 +21,7 @@
       "inputs": [
         "security/policy.toml",
         "security/exceptions.toml",
+        ".github/rulesets/gate-code-owners.json",
         ".github/rulesets/main.json"
       ],
       "counts": {

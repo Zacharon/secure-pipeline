@@ -17,14 +17,14 @@
       "stage": "policy",
       "tool": "gate (built in)",
       "status": "FAIL",
-      "detail": "13 finding(s) fail the build",
+      "detail": "14 finding(s) fail the build",
       "inputs": [
         "security/policy.toml",
         "security/exceptions.toml",
         ".github/rulesets/main.json"
       ],
       "counts": {
-        "gating": 13,
+        "gating": 14,
         "reported_only": 0,
         "excepted": 0,
         "path_excluded": 0
@@ -35,7 +35,16 @@
           "rule_id": "codeowners-missing",
           "title": "no .github/CODEOWNERS: nobody owns the gate's own files",
           "severity": "N/A",
-          "path": ".github/rulesets/main.json",
+          "path": ".github/CODEOWNERS",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-no-code-owner-review",
+          "title": "no .github/rulesets/gate-code-owners.json: changes to the gate need no review",
+          "severity": "N/A",
+          "path": ".github/rulesets",
           "line": 1,
           "disposition": "gating"
         },
