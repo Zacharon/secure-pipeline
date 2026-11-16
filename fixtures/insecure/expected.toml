@@ -15,7 +15,15 @@ must_flag = [
 ]
 
 [workflow]
-must_flag = ["actionlint-expression", "unpinned-action", "pull-request-target", "no-top-level-permissions"]
+must_flag = [
+  "actionlint-expression",
+  "unpinned-action",
+  "pull-request-target",
+  "no-top-level-permissions",
+  "continue-on-error",
+  "error-swallowed",
+  "job-level-if",
+]
 
 [secrets]
 must_flag = ["generic-api-key"]

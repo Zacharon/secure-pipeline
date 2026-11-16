@@ -1,0 +1,6 @@
+# NEGATIVE-CONTROL FIXTURE. A Bandit config in a subdirectory that runs only
+# test B301. Bandit finds a .bandit file anywhere under its target, so without
+# the trusted --ini the gate passes, the sast stage here would stop reporting
+# B602, and the control would turn MISSED.
+[bandit]
+tests = B301

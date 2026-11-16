@@ -15,3 +15,15 @@ jobs:
       - uses: actions/checkout@v4
       # Attacker-controlled PR title is pasted into a shell script.
       - run: echo "Building ${{ github.event.pull_request.title }}"
+      # The scan can fail and the job still goes green.
+      - run: ./scan.sh || true
+      - run: ./scan.sh --strict
+        continue-on-error: true
+
+  # Skipped for some authors. A skipped job reports Success, so a required
+  # check named after it would pass without running.
+  scan:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo scanning
