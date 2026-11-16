@@ -1,0 +1,194 @@
+# Security gate. One job per control, so a red check names the control that failed.
+#
+# Every job runs the same command a developer runs locally (`python -m gate ...`),
+# and that command reads the same policy file (security/policy.toml).
+#
+# Supply-chain choices, explained in DIRECTION.md:
+#   * every action is pinned to a full commit SHA; the tag is only a comment
+#   * the scanners are not installed by an action: scripts/install_scanners.py
+#     downloads a pinned release and refuses it if the SHA-256 differs
+#   * the token is read-only except where a job uploads SARIF
+#   * the trigger is pull_request, never the variant that runs with secrets
+#     on fork code, and no event field is interpolated into a `run:` script
+name: security-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Mondays 06:17 UTC. New advisories are published against code that has
+    # not changed, so the gate also runs when nobody pushes.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: gate / ${{ matrix.stage }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: policy # exceptions file, scanner ignore files, branch ruleset
+            tool: ""
+          - stage: workflow # actionlint plus action pinning checks
+            tool: actionlint
+          - stage: secrets # gitleaks, working tree and git history
+            tool: gitleaks
+          - stage: sast # Bandit
+            tool: ""
+          - stage: sca # Trivy, Python dependency manifests
+            tool: trivy
+          - stage: iac # Trivy, Dockerfile misconfiguration
+            tool: trivy
+    env:
+      STAGE: ${{ matrix.stage }}
+      TOOL: ${{ matrix.tool }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the secrets stage reads the whole git history
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+      - name: Install the pinned scanner (SHA-256 verified)
+        if: matrix.tool != ''
+        run: python scripts/install_scanners.py "$TOOL"
+      - name: Run the gate
+        run: python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary
+      - name: Keep the SARIF report as an artifact
+        if: always() && hashFiles('out/sarif/*.sarif') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-${{ matrix.stage }}
+          path: out/sarif/
+      # Code scanning accepts SARIF from public repositories. On a private
+      # repository it needs GitHub Code Security, so the step is skipped there
+      # instead of failing. A pull request from a fork gets a read-only token,
+      # so it is skipped there too. The artifact above is always kept.
+      - name: Upload SARIF to code scanning (public repository only)
+        if: >-
+          always() && hashFiles('out/sarif/*.sarif') != ''
+          && github.event.repository.visibility == 'public'
+          && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: out/sarif
+
+  image:
+    name: gate / image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+    env:
+      IMAGE: secure-pipeline-demo:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+      - name: Install the pinned scanner (SHA-256 verified)
+        run: python scripts/install_scanners.py trivy
+      - name: Build the image
+        run: docker build --pull --tag "$IMAGE" .
+      - name: Check the container runs as a non-root user and answers /healthz
+        run: |
+          uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+          echo "container uid: $uid"
+          test "$uid" != "0"
+          docker run --detach --rm --name demo --publish 127.0.0.1:8080:8080 "$IMAGE"
+          ok=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/healthz; then
+              ok=1
+              break
+            fi
+            echo "attempt $attempt: not answering yet"
+            sleep 1
+          done
+          docker stop demo
+          test "$ok" = "1"
+      - name: Write the SBOM (CycloneDX)
+        run: python -m gate sbom --image "$IMAGE" --output out/sbom.cdx.json
+      - name: Run the gate on the image
+        run: python -m gate run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary
+      - name: Keep the SBOM and the SARIF report as artifacts
+        if: always() && hashFiles('out/**') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-sbom-and-sarif
+          path: out/
+      - name: Upload SARIF to code scanning (public repository only)
+        if: >-
+          always() && hashFiles('out/sarif/*.sarif') != ''
+          && github.event.repository.visibility == 'public'
+          && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: out/sarif
+
+  # The gate above passing proves little on its own. This job points the same
+  # gate at fixtures/insecure and succeeds only if every stage FAILS there and
+  # reports each finding listed in fixtures/insecure/expected.toml.
+  negative-control:
+    name: negative control
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: insecure-fixture:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+      - name: Install the pinned scanners (SHA-256 verified)
+        run: python scripts/install_scanners.py
+      - name: Build the insecure fixture image
+        run: docker build --pull --tag "$IMAGE" fixtures/insecure
+      - name: Require every stage to reject the insecure fixture
+        run: python -m gate control --image "$IMAGE" --require-all --github-summary
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REQUIRE_SCANNERS: "1" # a test that needs a scanner fails instead of skipping
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+      - name: Install the pinned scanners (SHA-256 verified)
+        run: python scripts/install_scanners.py
+      - name: Run the tests
+        run: python -m pytest -q

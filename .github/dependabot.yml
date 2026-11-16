@@ -1,0 +1,32 @@
+# Version updates for what this repository pins: actions, Python packages and
+# the Dockerfile base image.
+#
+# The cooldown keeps a release out of a pull request until it has been public
+# for a week. The malicious Trivy v0.69.4 release of March 2026 was removed
+# about three hours after it appeared (GHSA-69fq-xp46-6x23), so a week of
+# cooldown would not have proposed it.
+#
+# Not covered: the scanner binaries in security/tools.toml. Dependabot has no
+# ecosystem for them, so they are bumped by hand (see that file).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
