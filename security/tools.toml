@@ -1,0 +1,50 @@
+# Scanner binaries the gate runs, pinned by version and SHA-256.
+# scripts/install_scanners.py downloads these and refuses a file whose hash
+# differs. gate/tools.py refuses to run a binary whose version differs, so a
+# laptop and a CI runner cannot report with different scanner versions.
+#
+# Hashes were copied from each project's published checksums file on
+# 2026-11-16. To bump a tool: change version, urls and hashes together, in a
+# pull request, after the release has been public for at least a week.
+
+[trivy]
+version = "0.76.2"
+version_args = ["--version"]
+
+[trivy.assets.linux-amd64]
+url = "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz"
+sha256 = "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
+member = "trivy"
+
+[trivy.assets.windows-amd64]
+url = "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_windows-64bit.zip"
+sha256 = "691f737a7e5566a673c3a74dab9160552ec32101e953b659e5c77443d16dddb6"
+member = "trivy.exe"
+
+[gitleaks]
+version = "8.30.1"
+version_args = ["version"]
+
+[gitleaks.assets.linux-amd64]
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+sha256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+member = "gitleaks"
+
+[gitleaks.assets.windows-amd64]
+url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip"
+sha256 = "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
+member = "gitleaks.exe"
+
+[actionlint]
+version = "1.7.12"
+version_args = ["-version"]
+
+[actionlint.assets.linux-amd64]
+url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+sha256 = "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+member = "actionlint"
+
+[actionlint.assets.windows-amd64]
+url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
+sha256 = "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
+member = "actionlint.exe"

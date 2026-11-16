@@ -1,0 +1,70 @@
+# Gate policy. This file is the one place that decides what fails the build.
+# The local runner (demo.py) and every CI job read it through gate/policy.py.
+# Unknown keys are rejected, so a typo cannot quietly weaken the gate.
+
+schema = 1
+
+[gate]
+# A finding at one of these severities fails the build, in every stage that
+# has a severity scale (sast, sca, iac, image).
+fail_on = ["CRITICAL", "HIGH"]
+
+# Vulnerabilities with no fixed version yet:
+#   "report" = listed in the report and in SARIF, do not fail the build.
+#   "fail"   = treated like any other finding at that severity.
+# "report" is chosen because nobody can act on them by upgrading. They stay
+# visible, and they start failing the build the day a fix is published.
+unfixed = "report"
+
+# Stages with no severity scale. Any finding fails the build.
+[stages.policy]
+mode = "any-finding"
+
+[stages.workflow]
+mode = "any-finding"
+
+[stages.secrets]
+mode = "any-finding"
+
+# Stages with a severity scale. A stage can add severities with also_fail_on.
+# It cannot remove one: gate.fail_on always applies.
+[stages.sast]
+mode = "severity"
+# Bandit has no CRITICAL level and rates SQL injection, unsafe deserialization
+# and eval as MEDIUM, so MEDIUM has to fail here or those would pass.
+also_fail_on = ["MEDIUM"]
+# Bandit also reports how sure it is. LOW confidence findings are reported only.
+min_confidence = "MEDIUM"
+# Bandit tests that are not run at all. B101 flags every `assert`, and pytest
+# tests are made of asserts. It is LOW severity, so it could never fail the
+# build here; skipping it only keeps several hundred lines out of the report.
+skip_rules = ["B101"]
+
+[stages.sca]
+mode = "severity"
+
+[stages.iac]
+mode = "severity"
+
+[stages.image]
+mode = "severity"
+
+[exceptions]
+# Accepted findings live in security/exceptions.toml under the scanned tree.
+# An entry needs id, stage, reason, owner and expires. Invalid entries are
+# findings of the policy stage and suppress nothing.
+max_days = 90
+min_reason_chars = 20
+
+[scan]
+# Directories that exist only on a developer machine or a CI runner. Scanners
+# skip them. A test fails if any of these is not git-ignored, so this list
+# cannot hide committed files.
+local_only_dirs = [".venv", ".git", ".tools", ".pytest_cache", "out"]
+
+# Committed paths whose findings are counted but do not fail the build.
+# Scanners still read these paths. The gate drops the findings afterwards and
+# reports how many it dropped, so the exclusion is visible in every report.
+[[scan.path_exclusions]]
+path = "fixtures/insecure"
+reason = "Deliberately insecure negative-control fixture. The control run scans it on its own and requires every stage to fail there."

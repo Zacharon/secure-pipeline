@@ -1,0 +1,14 @@
+# Accepted findings. Empty on purpose: nothing in this repository is excepted.
+#
+# To accept a finding, add an entry like the one below. The policy stage
+# rejects an entry that has no reason, no owner, a date in the past, or a date
+# further ahead than exceptions.max_days in security/policy.toml. A rejected
+# entry suppresses nothing.
+#
+# [[exception]]
+# stage   = "sca"
+# id      = "CVE-0000-00000"
+# path    = "requirements.txt"   # optional: limit the entry to one file
+# reason  = "Vulnerable function is not reachable: we never parse untrusted input with it."
+# owner   = "name of the person accepting the risk"
+# expires = 2026-12-31
