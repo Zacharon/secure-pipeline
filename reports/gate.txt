@@ -1,0 +1,36 @@
+Security gate. Target: .
+Policy: fail on CRITICAL, HIGH. Vulnerabilities with no fix: reported, do not fail the build.
+
+stage     status   tool                           fail build  reported only  excepted  path-excluded
+--------  -------  -----------------------------  ----------  -------------  --------  -------------
+policy    PASS     gate (built in)                0           0              0         0
+workflow  PASS     actionlint 1.7.12 + pin check  0           0              0         0
+secrets   PASS     gitleaks 8.30.1                0           0              0         1
+sast      PASS     bandit 1.9.4                   0           4              0         4
+sca       PASS     trivy 0.76.2                   0           0              0         2
+iac       PASS     trivy 0.76.2                   0           0              0         4
+image     NOT RUN  trivy                          -           -              -         -
+
+Verdict: PASS
+
+[policy] scanned: security/policy.toml, security/exceptions.toml, .github/rulesets/main.json
+[workflow] scanned: .github/workflows/security-gate.yml
+[secrets] scanned: working tree, git history
+[sast] scanned: 28 Python files, rule(s) B101 skipped by policy
+[sca] scanned: fixtures/insecure/requirements.txt (findings excluded by policy), requirements-dev.txt, requirements.txt
+[iac] scanned: Dockerfile, fixtures/insecure/Dockerfile (findings excluded by policy)
+[image] NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.
+
+Findings: fails the build: 0
+
+Findings: reported only (below threshold): 4
+  [sast] B105  LOW/MEDIUM confidence  gate/model.py:8  Possible hardcoded password: 'PASS'
+  [sast] B404  LOW/HIGH confidence  gate/tools.py:14  Consider possible security implications associated with the subprocess module.
+  [sast] B603  LOW/HIGH confidence  gate/tools.py:58  subprocess call - check for execution of untrusted input.
+  [sast] B105  LOW/MEDIUM confidence  tests/test_parsers.py:17  Possible hardcoded password: 'REDACTED'
+
+Findings: reported only (no fix published): 0
+
+Findings: accepted by exception: 0
+
+Findings dropped by path exclusion (fixtures/insecure): 11

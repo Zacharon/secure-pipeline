@@ -1,0 +1,365 @@
+# secure-pipeline
+
+A GitHub Actions pipeline that blocks a merge when a security scan finds a
+HIGH or CRITICAL issue, plus the evidence that it really does block: the same
+gate is pointed at a deliberately insecure tree and has to fail there, stage by
+stage, before it is allowed to say the real code is clean.
+
+> **Status: not yet run on GitHub.** This repository has not been pushed, so
+> the workflow has never executed on a runner. Everything below marked "local"
+> was run on a Windows machine with the pinned scanner versions. Everything
+> that needs a container build is marked NOT RUN LOCALLY. There is no status
+> badge because there is no run to report.
+
+This code was written by an AI agent (Claude) under the direction of the
+repository owner. [DIRECTION.md](DIRECTION.md) records the brief, every
+decision, what the AI got wrong, and how to check each claim made here. All
+keys, findings fixtures and data in this repository are synthetic.
+
+## What is here
+
+- `app/`, `Dockerfile`: a two-route Python service and its container image.
+  Small on purpose. It exists so the scanners have real code, a real
+  dependency and a real image to look at.
+- `gate/`: the gate. It runs each scanner, applies one policy file to the
+  findings and decides pass or fail. CI and a laptop run the same command.
+- `security/policy.toml`: the policy. What fails the build, how unfixed
+  vulnerabilities are treated, how an exception is recorded.
+- `fixtures/insecure/`: the negative control. A tree with one deliberate
+  flaw per stage.
+- `.github/workflows/security-gate.yml`: the pipeline. One job per control.
+- `.github/rulesets/main.json`: the branch ruleset that makes those jobs
+  required before a merge. Committed, **not applied**.
+
+## Pipeline
+
+```mermaid
+flowchart TD
+    pr["Pull request, push to main,<br/>or weekly schedule"] --> wf["security-gate workflow"]
+    pol[("security/policy.toml<br/>security/exceptions.toml")] -. read by every job .-> gates
+
+    subgraph gates["One job per control: python -m gate run --stage NAME"]
+        direction LR
+        g1["gate / policy<br/>exceptions, ignore files,<br/>ruleset drift"]
+        g2["gate / workflow<br/>actionlint + pin check"]
+        g3["gate / secrets<br/>gitleaks"]
+        g4["gate / sast<br/>Bandit"]
+        g5["gate / sca<br/>Trivy, dependencies"]
+        g6["gate / iac<br/>Trivy, Dockerfile"]
+        g7["gate / image<br/>docker build, SBOM,<br/>Trivy image scan"]
+    end
+
+    wf --> gates
+    wf --> nc["negative control<br/>same gate on fixtures/insecure,<br/>every stage must FAIL"]
+    wf --> tests["tests<br/>pytest"]
+
+    gates --> art["Artifacts: SARIF per stage,<br/>CycloneDX SBOM"]
+    gates --> cs["Code scanning alerts<br/>(public repository only)"]
+
+    gates --> req{"All required<br/>checks green?"}
+    nc --> req
+    tests --> req
+    req -- yes --> merge["Branch ruleset allows the merge"]
+    req -- no --> block["Merge blocked"]
+```
+
+The last two boxes depend on the ruleset being applied. See
+[Branch ruleset](#branch-ruleset).
+
+## Gate policy
+
+The whole policy is one file, [`security/policy.toml`](security/policy.toml).
+Unknown keys are rejected, and a policy that does not fail on both HIGH and
+CRITICAL is refused, so the gate cannot be weakened by a typo or a quiet edit.
+This table is generated from that file:
+
+<!-- BEGIN GENERATED: gate-policy -->
+| Stage | Tool | Fails the build on |
+|---|---|---|
+| `policy` | gate (built in) | any finding |
+| `workflow` | actionlint 1.7.12 + pin check | any finding |
+| `secrets` | gitleaks 8.30.1 | any finding |
+| `sast` | bandit 1.9.4 | CRITICAL, HIGH, MEDIUM, at MEDIUM confidence or higher |
+| `sca` | trivy 0.76.2 | CRITICAL, HIGH, when a fixed version is published |
+| `iac` | trivy 0.76.2 | CRITICAL, HIGH |
+| `image` | trivy | CRITICAL, HIGH, when a fixed version is published |
+
+Vulnerabilities with no fixed version: reported, do not fail the build. An exception lasts at most 90 days and needs a reason of 20 characters or more.
+<!-- END GENERATED: gate-policy -->
+
+Bandit has no CRITICAL level, and it rates the `pickle.loads` call in the
+fixture as MEDIUM (rule `B301` in `reports/fixture-findings.txt`). So the
+`sast` stage adds MEDIUM. Without that, unsafe deserialization would pass.
+
+### Accepting a finding
+
+One route: an entry in [`security/exceptions.toml`](security/exceptions.toml)
+with `stage`, `id`, `reason`, `owner` and `expires`. The `policy` stage fails
+the build if an entry has no real reason, no owner, no expiry, an expiry in
+the past, or an expiry further out than the limit above. A rejected entry
+suppresses nothing. An entry that matches no finding is reported as unused.
+
+Scanner-native shortcuts are closed. The gate runs Bandit with
+`--ignore-nosec`, gitleaks with `--ignore-gitleaks-allow`, and Trivy with its
+ignore file disabled. A `.trivyignore`, `.gitleaksignore`, `.gitleaks.toml`,
+`.bandit` or actionlint config in the tree is itself a finding, because those
+files carry no reason and never expire.
+
+The file is empty today. Nothing in this repository is excepted.
+
+## Proof that the gate fails
+
+A scanner that passes on clean code has shown nothing. `fixtures/insecure/`
+holds one deliberate flaw per stage (listed in
+[its README](fixtures/insecure/README.md)), and
+[`expected.toml`](fixtures/insecure/expected.toml) names the finding ids each
+stage must report there. `python -m gate control` succeeds only if every stage
+fails on that tree and reports each required id. A stage that passes, or fails
+for some other reason, turns the control red (`MISSED`).
+
+Result of the last local run, generated from `reports/gate.json` and
+`reports/control.json`:
+
+<!-- BEGIN GENERATED: results -->
+| Stage | Tool | This repository | `fixtures/insecure` | Finding ids that failed the gate in the fixture |
+|---|---|---|---|---|
+| `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-unknown-check`, `suppression-file` |
+| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action` |
+| `secrets` | gitleaks 8.30.1 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `generic-api-key` |
+| `sast` | bandit 1.9.4 | PASS (0 failing, 4 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
+| `sca` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `CVE-2024-49768`, `CVE-2024-49769` |
+| `iac` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `DS-0002` |
+| `image` | trivy | NOT RUN LOCALLY | NOT RUN LOCALLY | - |
+
+Repository verdict: **PASS**. Negative control verdict: **CAUGHT** (6 of 6 stages that ran rejected the fixture, 1 not run locally).
+<!-- END GENERATED: results -->
+
+The fixture also tries to cheat, and the control proves the cheats do not
+work: it ships a `.trivyignore` listing its own CVEs, and invalid
+exceptions (expired, unexplained, undated) naming its own findings. All of
+those findings still fail the gate.
+
+Full output is committed, so you can read it without running anything:
+
+| File | What it is |
+|---|---|
+| [`reports/gate.txt`](reports/gate.txt) | The gate on this repository |
+| [`reports/control.txt`](reports/control.txt) | The negative control, one row per stage |
+| [`reports/fixture-findings.txt`](reports/fixture-findings.txt) | The same fixture run, finding by finding: what a failing build looks like |
+| `reports/*.json` | The same results as JSON |
+
+How the fixture stays out of the way: scanners still read `fixtures/insecure`
+during the main run. The gate then drops findings under that one path and
+prints how many it dropped, so the exclusion shows up in every report instead
+of hiding in scanner flags. It is the only path exclusion, it needs a written
+reason in the policy file, and a test fails if a second one appears.
+
+## What each scanner covers, and what it does not
+
+| Stage | Tool | Finds | Does not find |
+|---|---|---|---|
+| `policy` | built into `gate/` | Expired, unexplained or over-long exceptions. Scanner ignore files. A ruleset that requires a check no job produces, or a job the ruleset forgot. | Whether an exception's reason is true. Whether the ruleset is actually applied on GitHub. |
+| `workflow` | actionlint, plus a pin check in `gate/scanners.py` | Workflow syntax and expression errors, untrusted event fields used in `run:`, actions not pinned to a commit SHA, `pull_request_target`, a missing top-level `permissions` block. | Whether a pinned commit is a good one. What a pinned action does at run time. Job-level permissions that are wider than needed. The pin check reads lines, it is not a YAML parser. shellcheck is switched off so local and CI results match. |
+| `secrets` | gitleaks | Known token formats and high-entropy values assigned to key-like names, in the working tree and in git history. | Secrets with no recognisable shape. Whether a found key is live. Secrets kept outside the repository (CI variables, images, chat). |
+| `sast` | Bandit | Risky Python calls by pattern: `shell=True`, `pickle`, `eval`, weak hashes and similar. | Bandit matches syntax, it does not follow data. It cannot tell whether the input is attacker-controlled, and it does not find logic or authorization flaws. Python only. |
+| `sca` | Trivy (`fs`) | Published CVEs in the pinned versions in `requirements*.txt`. | Vulnerabilities nobody has published. Code that was copied in instead of declared. Whether the vulnerable function is reachable. A malicious package with no CVE. |
+| `iac` | Trivy (`config`) | Dockerfile misconfiguration, for example running as root. | Run-time settings such as `docker run` flags or orchestrator manifests, which this repository does not have. Only HIGH and CRITICAL fail: in the fixture, the exposed SSH port is rated MEDIUM and is only reported (see `reports/fixture-findings.txt`). |
+| `image` | Trivy (`image`), CycloneDX SBOM | Published CVEs in OS packages and Python packages inside the built image. | Software with no package metadata in the image. NOT RUN LOCALLY: it needs a container build. |
+
+A green run means "none of these tools found something the policy counts".
+It does not mean the code is secure.
+
+## The image stage, and what could be checked without Docker
+
+Docker is not installed on the machine this was built on, so the image has
+never been built and `gate / image` has never run against it. Trivy can pull
+an image straight from a registry, so the gate was run against the two base
+images named in the `FROM` lines. That is the base image only, not the image
+the Dockerfile builds. Generated from `reports/base-image.json` and
+`reports/base-image-fixture.json`:
+
+<!-- BEGIN GENERATED: base-images -->
+| Dockerfile | Base image (FROM line) | Image stage on the base image alone |
+|---|---|---|
+| `Dockerfile` | `python:3.11.18-alpine3.24` | FAIL (18 failing, 14 reported only) |
+| `fixtures/insecure/Dockerfile` | `alpine:3.10.0` | CAUGHT (gate status FAIL), required: `CVE-2019-14697` |
+
+Packages behind the failing findings in the `Dockerfile` base image: `jaraco.context`, `krb5-libs`, `wheel`.
+<!-- END GENERATED: base-images -->
+
+So the image stage does fail on a real image with fixable HIGH findings, and
+the pinned base image on its own would not pass. The `Dockerfile` has
+steps aimed at exactly those findings: `apk upgrade` for the OS packages, and
+removing `pip`, `setuptools` and `wheel` after the install. **Whether the
+built image passes is unknown until the workflow runs on GitHub.** If it does
+not, the first run of `gate / image` will be red, which is the gate doing its
+job.
+
+Other hardening in the `Dockerfile`: base image pinned by tag and digest,
+hash-checked `pip install`, a numeric non-root user, an allowlist-style
+`.dockerignore`, no secrets or build arguments. The CI job also asserts
+the container's user id is not 0 and that `/healthz` answers.
+
+## Branch ruleset
+
+The gate only blocks merges if GitHub is told the checks are required.
+[`.github/rulesets/main.json`](.github/rulesets/main.json) does that for the
+default branch: pull request required, force pushes and branch deletion
+blocked, no bypass actors, and these status checks required (generated from
+the ruleset and the workflow):
+
+<!-- BEGIN GENERATED: required-checks -->
+| Required status check | Produced by |
+|---|---|
+| `gate / policy` | `.github/workflows/security-gate.yml` |
+| `gate / workflow` | `.github/workflows/security-gate.yml` |
+| `gate / secrets` | `.github/workflows/security-gate.yml` |
+| `gate / sast` | `.github/workflows/security-gate.yml` |
+| `gate / sca` | `.github/workflows/security-gate.yml` |
+| `gate / iac` | `.github/workflows/security-gate.yml` |
+| `gate / image` | `.github/workflows/security-gate.yml` |
+| `negative control` | `.github/workflows/security-gate.yml` |
+| `tests` | `.github/workflows/security-gate.yml` |
+<!-- END GENERATED: required-checks -->
+
+**The ruleset is committed but NOT applied.** Applying it changes repository
+settings, which is the owner's call. After publishing, from the repository
+root:
+
+```
+gh api --method POST repos/OWNER/REPO/rulesets --input .github/rulesets/main.json
+```
+
+Things to know before running that:
+
+- Plan limits. GitHub's documentation says rulesets are available in public
+  repositories on GitHub Free, and in private repositories only on GitHub
+  Pro, Team or Enterprise Cloud
+  ([source](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
+  On a free account this repository has to be public for the ruleset to be
+  enforced.
+- `bypass_actors` is empty, so the owner cannot push to `main` directly
+  either. Every change goes through a pull request.
+- `required_approving_review_count` is 0. A solo maintainer cannot approve
+  their own pull request, so requiring one approval would block every merge.
+  The checks are the gate; a second reviewer is not available.
+- Each check is tied to the GitHub Actions app (`integration_id` 15368), so a
+  different app cannot satisfy it by posting a status with the same name.
+
+Drift between the two files is checked, not assumed. The `policy` stage and
+`tests/test_workflow_and_ruleset.py` fail if the ruleset names a check the
+workflow does not define, if a workflow job is missing from the ruleset, or if
+the file stops matching GitHub's published request schema
+(`security/schemas/github-ruleset-create.schema.json`, extracted from GitHub's
+OpenAPI description by `scripts/fetch_ruleset_schema.py`).
+
+## Supply chain of the pipeline itself
+
+- **Actions pinned to commit SHAs.** Each SHA was looked up with `gh api`,
+  and the tag is kept as a trailing comment. The `workflow` stage fails on any
+  unpinned `uses:`.
+- **No Trivy action.** In March 2026 an attacker force-pushed 76 of 77 tags
+  of `aquasecurity/trivy-action` and every tag of `aquasecurity/setup-trivy`
+  to credential-stealing code, and published a malicious Trivy v0.69.4
+  ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)).
+  This pipeline uses neither action. `scripts/install_scanners.py` downloads the
+  release named in [`security/tools.toml`](security/tools.toml) and refuses it
+  unless its SHA-256 matches the committed value. The same goes for gitleaks
+  and actionlint. The gate then refuses to run a scanner whose version is not
+  the pinned one.
+- **Least privilege.** The workflow token is `contents: read`. Only jobs that
+  upload SARIF add `security-events: write`. Checkout does not persist
+  credentials.
+- **No `pull_request_target`**, and no `github.event` value is interpolated
+  into a `run:` script. Tests assert both.
+- **Hash-locked Python dependencies.** `requirements*.txt` are compiled with
+  hashes and installed with `--require-hashes`.
+- **Dependabot** proposes updates for actions, Python packages and the base
+  image, with a 7-day cooldown before a new release is proposed.
+
+SARIF upload was designed for a **public** repository, where code scanning is
+free. On a private repository code scanning needs GitHub Code Security, so the
+upload step is skipped there instead of failing, and the SARIF files are still
+kept as workflow artifacts
+([source](https://docs.github.com/en/code-security/concepts/code-scanning/code-scanning)).
+
+## Run it locally
+
+Needs Python 3.11 or newer. Docker is optional.
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install --require-hashes -r requirements-dev.txt    # Windows
+.venv/bin/python -m pip install --require-hashes -r requirements-dev.txt        # Linux, macOS
+
+python scripts/install_scanners.py     # trivy, gitleaks, actionlint into .tools/bin, SHA-256 verified
+python demo.py                      # gate + negative control, rewrites reports/ and the tables above
+python -m pytest -q
+```
+
+`install_scanners.py` has assets for Linux x86-64 and Windows x86-64. On another
+platform, install the three pinned versions yourself and put them on `PATH`,
+or point `TRIVY_BIN`, `GITLEAKS_BIN` and `ACTIONLINT_BIN` at them. The first
+Trivy scan downloads its vulnerability database; set `TRIVY_CACHE_DIR` to
+reuse one you already have.
+
+Other entry points, each with `--json`:
+
+```
+python -m gate run                          # gate this repository
+python -m gate run --stage sca --json       # one stage, machine-readable
+python -m gate control                      # negative control only
+python demo.py --base-images                # also scan both FROM images from the registry
+python scripts/readme_tables.py --check     # is the README in sync with reports/?
+```
+
+Exit codes are the same everywhere: 0 pass, 1 a finding fails the gate (or
+the control missed something), 2 a stage could not run. A stage that has
+nothing to scan is an error, not a pass.
+
+## Known limits
+
+- Not yet run on GitHub. The workflow has been linted by actionlint and
+  checked by the tests here, nothing more. Action inputs, the Docker steps,
+  the SARIF upload and the artifact upload are unproven until the first run.
+- The built image has never been scanned (see above).
+- The ruleset is not applied, and has not been accepted by the GitHub API. It
+  is validated against GitHub's published schema only.
+- Results depend on the day. Trivy's database changes daily, so a dependency
+  that passes today can fail next week with no code change. The weekly
+  scheduled run exists for that. The committed reports show the database as
+  it was when they were written.
+- Vulnerabilities with no published fix do not fail the build. That is a
+  choice (`unfixed = "report"`), and it means a known, unfixable CRITICAL is
+  only reported.
+- `fixtures/insecure` is excluded from the main gate. Anything put there is
+  only looked at by the control, which wants it to be bad. The exclusion is a
+  single path with a counted, visible effect, but it is still a hole of that
+  exact shape.
+- GitHub's dependency graph will read `fixtures/insecure/requirements.txt`
+  and may raise Dependabot alerts for it once the repository is public. That
+  is expected. Dismiss them as "used in tests".
+- The fixture's hardcoded key is random hex with no provider format, chosen
+  so GitHub push protection has nothing to match. That has not been tested,
+  because nothing has been pushed.
+- The scanner binaries are not updated by Dependabot. They are bumped by hand
+  in `security/tools.toml`.
+- The workflow pin check and the check-name expansion are small and
+  line-based or shape-based. They cover this workflow; they are not general
+  tools.
+- This is a demonstration of a merge gate. It is not a compliance control and
+  makes no compliance claim.
+
+## What I would do next
+
+1. Push, watch the first run, and fix whatever the runner disagrees with.
+2. Apply the ruleset, then open a pull request that adds a vulnerable pin and
+   link the blocked merge here as the end-to-end proof.
+3. Cache the Trivy database between jobs, since several jobs each download it.
+4. Sign the image and attach the SBOM as an attestation.
+5. Add a CODEOWNERS rule so changes under `security/`, `fixtures/insecure/`
+   and `.github/` need a second reviewer once there is one.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

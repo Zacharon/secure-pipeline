@@ -1,0 +1,387 @@
+{
+  "kind": "gate",
+  "target": ".",
+  "policy": {
+    "fail_on": [
+      "CRITICAL",
+      "HIGH"
+    ],
+    "unfixed": "report",
+    "path_exclusions": [
+      "fixtures/insecure"
+    ]
+  },
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "stage": "image",
+      "tool": "trivy 0.76.2",
+      "status": "FAIL",
+      "detail": "18 finding(s) fail the build",
+      "inputs": [
+        "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+        "Python"
+      ],
+      "counts": {
+        "gating": 18,
+        "reported_only": 14,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "image",
+          "rule_id": "CVE-2025-8869",
+          "title": "pip: pip missing checks on symbolic link extraction",
+          "severity": "MEDIUM",
+          "path": "Python",
+          "package": "pip",
+          "installed_version": "24.0",
+          "fixed_version": "25.3",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-13346",
+          "title": "pip: pip: Arbitrary file installation via malicious package indexes",
+          "severity": "MEDIUM",
+          "path": "Python",
+          "package": "pip",
+          "installed_version": "24.0",
+          "fixed_version": "26.2.0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-1703",
+          "title": "pip: pip: Information disclosure via path traversal when installing crafted wheel archives",
+          "severity": "LOW",
+          "path": "Python",
+          "package": "pip",
+          "installed_version": "24.0",
+          "fixed_version": "26.0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-23949",
+          "title": "jaraco.context: jaraco.context: Path traversal via malicious tar archives",
+          "severity": "HIGH",
+          "path": "Python",
+          "package": "jaraco.context",
+          "installed_version": "5.3.0",
+          "fixed_version": "6.1.0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-24049",
+          "title": "wheel: wheel: Privilege Escalation or Arbitrary Code Execution via malicious wheel file unpacking",
+          "severity": "HIGH",
+          "path": "Python",
+          "package": "wheel",
+          "installed_version": "0.45.1",
+          "fixed_version": "0.46.2",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-3219",
+          "title": "pip: pip: Incorrect file installation due to improper archive handling",
+          "severity": "MEDIUM",
+          "path": "Python",
+          "package": "pip",
+          "installed_version": "24.0",
+          "fixed_version": "26.1",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-59890",
+          "title": "setuptools: setuptools: MANIFEST.in exclusion bypass in sdist via Unicode normalization collision (NFC/NFD)",
+          "severity": "MEDIUM",
+          "path": "Python",
+          "package": "setuptools",
+          "installed_version": "79.0.1",
+          "fixed_version": "83.0.0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-6357",
+          "title": "pip: pip: Arbitrary code execution or information disclosure via malicious wheel package installation",
+          "severity": "MEDIUM",
+          "path": "Python",
+          "package": "pip",
+          "installed_version": "24.0",
+          "fixed_version": "26.1",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-8643",
+          "title": "python-pip: Path traversal via malicious entry point name in pip wheel installation allows arbitrary file overwrite",
+          "severity": "MEDIUM",
+          "path": "Python",
+          "package": "pip",
+          "installed_version": "24.0",
+          "fixed_version": "26.1.2",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "GHSA-xmj3-9gf7-h52w",
+          "title": "setuptools: Windows path escape via namespace_packages.txt during legacy wheel installation  Description",
+          "severity": "LOW",
+          "path": "Python",
+          "package": "setuptools",
+          "installed_version": "79.0.1",
+          "fixed_version": "84.1.0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-107364",
+          "title": "krb5: Unauthenticated KDC DoS based on ASN.1 decoder read overrun",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-107708",
+          "title": "krb5: krb5: Denial of Service via malformed PAC in S4U2Proxy requests",
+          "severity": "MEDIUM",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-107778",
+          "title": "krb5: krb5: Denial of Service via crafted forwarded credentials",
+          "severity": "MEDIUM",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-107884",
+          "title": "krb5: Unauthorized key reset of protected principal via kpasswd",
+          "severity": "MEDIUM",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-111423",
+          "title": "krb5: Improper authorization via flawed PAC checksum verification",
+          "severity": "MEDIUM",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112314",
+          "title": "krb5: MIT krb5 GSS-RPC client memory leak on XID mismatch retries",
+          "severity": "MEDIUM",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112315",
+          "title": "krb5: MIT krb5 kadmind unauthenticated memory leak DoS in RPCSEC_GSS buffer decode failure",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112316",
+          "title": "krb5: MIT krb5 kadmind authenticated memory leak DoS in xdr_krb5_tl_data() decode failure",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112317",
+          "title": "krb5: MIT krb5 KDC unauthenticated memory leak DoS in KDB keytab key decryption error path",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112318",
+          "title": "krb5: MIT krb5 kadmind authenticated DoS exploiting dereference of null policy name pointers",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112319",
+          "title": "krb5: MIT krb5 kadmind authenticated memory exhaustion DoS via unbounded RPC XDR allocation",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112320",
+          "title": "krb5: MIT krb5 kadmind unauthenticated memory leak DoS via GSS-RPC auth flavor switching",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112321",
+          "title": "krb5: MIT krb5 kadmind unauthenticated memory leak DoS via AUTH_GSSAPI_INIT error paths",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112322",
+          "title": "krb5: MIT krb5 kadmind unauthenticated CPU DoS via AUTH_GSSAPI client states cleanup",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-112323",
+          "title": "krb5: MIT krb5 kadmind unauthenticated memory exhaustion via failed AUTH_GSSAPI_INIT requests",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-118380",
+          "title": "krb5: kadmind: request alteration and protected information disclosure",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-119079",
+          "title": "krb5: MIT krb5 KDC unauthenticated CPU DoS via quadratic ASN.1 SEQUENCE OF decoding",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-40355",
+          "title": "krb5: MIT Kerberos 5: Denial of Service via NULL pointer dereference in NegoEx mechanism",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-40356",
+          "title": "krb5: MIT Kerberos 5 (krb5): Denial of Service via integer underflow and out-of-bounds read",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-4738",
+          "title": "Improper Restriction of Operations within the Bounds of a Memory Buffe ...",
+          "severity": "MEDIUM",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "zlib",
+          "installed_version": "1.3.2-r1",
+          "fixed_version": "1.4-r0",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-71199",
+          "title": "krb5: Alteration of authentication indicators in CAMMAC container",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        },
+        {
+          "stage": "image",
+          "rule_id": "CVE-2026-71200",
+          "title": "krb5: Unauthenticated KDC NULL pointer dereference KDC DoS via crafted PKINIT pre-auth request",
+          "severity": "HIGH",
+          "path": "python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4)",
+          "package": "krb5-libs",
+          "installed_version": "1.22.2-r1",
+          "fixed_version": "1.22.3-r0",
+          "disposition": "gating"
+        }
+      ]
+    }
+  ]
+}

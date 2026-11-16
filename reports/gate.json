@@ -1,0 +1,175 @@
+{
+  "kind": "gate",
+  "target": ".",
+  "policy": {
+    "fail_on": [
+      "CRITICAL",
+      "HIGH"
+    ],
+    "unfixed": "report",
+    "path_exclusions": [
+      "fixtures/insecure"
+    ]
+  },
+  "verdict": "PASS",
+  "stages": [
+    {
+      "stage": "policy",
+      "tool": "gate (built in)",
+      "status": "PASS",
+      "detail": "no finding fails the build",
+      "inputs": [
+        "security/policy.toml",
+        "security/exceptions.toml",
+        ".github/rulesets/main.json"
+      ],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": []
+    },
+    {
+      "stage": "workflow",
+      "tool": "actionlint 1.7.12 + pin check",
+      "status": "PASS",
+      "detail": "no finding fails the build",
+      "inputs": [
+        ".github/workflows/security-gate.yml"
+      ],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": []
+    },
+    {
+      "stage": "secrets",
+      "tool": "gitleaks 8.30.1",
+      "status": "PASS",
+      "detail": "no finding fails the build",
+      "inputs": [
+        "working tree",
+        "git history"
+      ],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 1
+      },
+      "findings": []
+    },
+    {
+      "stage": "sast",
+      "tool": "bandit 1.9.4",
+      "status": "PASS",
+      "detail": "no finding fails the build",
+      "inputs": [
+        "28 Python files",
+        "rule(s) B101 skipped by policy"
+      ],
+      "counts": {
+        "gating": 0,
+        "reported_only": 4,
+        "excepted": 0,
+        "path_excluded": 4
+      },
+      "findings": [
+        {
+          "stage": "sast",
+          "rule_id": "B105",
+          "title": "Possible hardcoded password: 'PASS'",
+          "severity": "LOW",
+          "confidence": "MEDIUM",
+          "path": "gate/model.py",
+          "line": 8,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B404",
+          "title": "Consider possible security implications associated with the subprocess module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "gate/tools.py",
+          "line": 14,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B603",
+          "title": "subprocess call - check for execution of untrusted input.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "gate/tools.py",
+          "line": 58,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B105",
+          "title": "Possible hardcoded password: 'REDACTED'",
+          "severity": "LOW",
+          "confidence": "MEDIUM",
+          "path": "tests/test_parsers.py",
+          "line": 17,
+          "disposition": "below-threshold"
+        }
+      ]
+    },
+    {
+      "stage": "sca",
+      "tool": "trivy 0.76.2",
+      "status": "PASS",
+      "detail": "no finding fails the build",
+      "inputs": [
+        "fixtures/insecure/requirements.txt (findings excluded by policy)",
+        "requirements-dev.txt",
+        "requirements.txt"
+      ],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 2
+      },
+      "findings": []
+    },
+    {
+      "stage": "iac",
+      "tool": "trivy 0.76.2",
+      "status": "PASS",
+      "detail": "no finding fails the build",
+      "inputs": [
+        "Dockerfile",
+        "fixtures/insecure/Dockerfile (findings excluded by policy)"
+      ],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 4
+      },
+      "findings": []
+    },
+    {
+      "stage": "image",
+      "tool": "trivy",
+      "status": "NOT RUN",
+      "detail": "NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.",
+      "inputs": [],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": []
+    }
+  ]
+}

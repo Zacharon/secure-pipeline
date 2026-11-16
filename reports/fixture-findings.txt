@@ -1,0 +1,57 @@
+Security gate. Target: fixtures/insecure
+Policy: fail on CRITICAL, HIGH. Vulnerabilities with no fix: reported, do not fail the build.
+
+stage     status   tool                           fail build  reported only  excepted  path-excluded
+--------  -------  -----------------------------  ----------  -------------  --------  -------------
+policy    FAIL     gate (built in)                10          0              0         0
+workflow  FAIL     actionlint 1.7.12 + pin check  4           0              0         0
+secrets   FAIL     gitleaks 8.30.1                1           0              0         0
+sast      FAIL     bandit 1.9.4                   2           2              0         0
+sca       FAIL     trivy 0.76.2                   2           0              0         0
+iac       FAIL     trivy 0.76.2                   1           3              0         0
+image     NOT RUN  trivy                          -           -              -         -
+
+Verdict: FAIL
+
+[policy] scanned: security/policy.toml, security/exceptions.toml, .github/rulesets/main.json
+[workflow] scanned: .github/workflows/bad.yml
+[secrets] scanned: working tree
+[sast] scanned: 2 Python files, rule(s) B101 skipped by policy
+[sca] scanned: requirements.txt
+[iac] scanned: Dockerfile
+[image] NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.
+
+Findings: fails the build: 20
+  [policy] ruleset-job-not-required  N/A  .github/rulesets/main.json:1  job 'greet' in .github/workflows/bad.yml is not a required check
+  [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'pull_request' rule
+  [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'deletion' rule
+  [policy] ruleset-missing-rule  N/A  .github/rulesets/main.json:1  no 'non_fast_forward' rule
+  [policy] ruleset-unknown-check  N/A  .github/rulesets/main.json:1  requires the check 'security scan', which no workflow job produces
+  [policy] suppression-file  N/A  .trivyignore:1  Trivy ignore list. Use security/exceptions.toml instead.
+  [policy] exception-expired  N/A  security/exceptions.toml:1  entry 1 (sca/CVE-2024-49768): expired on 2020-01-01
+  [policy] exception-expiry-too-far  N/A  security/exceptions.toml:2  entry 2 (sast/B602): expires 2099-12-31, more than 90 days ahead
+  [policy] exception-missing-reason  N/A  security/exceptions.toml:2  entry 2 (sast/B602): a reason of 20 characters or more is required
+  [policy] exception-no-expiry  N/A  security/exceptions.toml:3  entry 3 (iac/DS-0002): 'expires' must be a date such as 2026-12-31
+  [workflow] no-top-level-permissions  N/A  .github/workflows/bad.yml:1  no top-level permissions block: jobs get the repository default token scope
+  [workflow] pull-request-target  N/A  .github/workflows/bad.yml:8  pull_request_target runs with secrets on code from a fork
+  [workflow] unpinned-action  N/A  .github/workflows/bad.yml:15  actions/checkout@v4 is not pinned to a full commit SHA
+  [workflow] actionlint-expression  N/A  .github/workflows/bad.yml:17  "github.event.pull_request.title" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable.
+  [secrets] generic-api-key  N/A  settings.py:8  Detected a Generic API Key, potentially exposing access to various services and sensitive operations (working tree)
+  [sast] B602  HIGH/HIGH confidence  app.py:13  subprocess call with shell=True identified, security issue.
+  [sast] B301  MEDIUM/HIGH confidence  app.py:18  Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.
+  [sca] CVE-2024-49768  CRITICAL  requirements.txt: waitress 2.1.2 (fixed in 3.0.1)  waitress: python-waitress: request processing race condition in HTTP pipelining with invalid first request
+  [sca] CVE-2024-49769  HIGH  requirements.txt: waitress 2.1.2 (fixed in 3.0.1)  waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion
+  [iac] DS-0002  HIGH  Dockerfile  Image user should not be 'root'
+
+Findings: reported only (below threshold): 5
+  [sast] B403  LOW/HIGH confidence  app.py:7  Consider possible security implications associated with pickle module.
+  [sast] B404  LOW/HIGH confidence  app.py:8  Consider possible security implications associated with the subprocess module.
+  [iac] DS-0026  LOW  Dockerfile  No HEALTHCHECK defined
+  [iac] DS-0005  LOW  Dockerfile:8  ADD instead of COPY
+  [iac] DS-0004  MEDIUM  Dockerfile:11  Port 22 exposed
+
+Findings: reported only (no fix published): 0
+
+Findings: accepted by exception: 0
+
+Findings dropped by path exclusion (fixtures/insecure): 0

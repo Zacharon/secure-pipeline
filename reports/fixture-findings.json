@@ -1,0 +1,367 @@
+{
+  "kind": "gate",
+  "target": "fixtures/insecure",
+  "policy": {
+    "fail_on": [
+      "CRITICAL",
+      "HIGH"
+    ],
+    "unfixed": "report",
+    "path_exclusions": [
+      "fixtures/insecure"
+    ]
+  },
+  "verdict": "FAIL",
+  "stages": [
+    {
+      "stage": "policy",
+      "tool": "gate (built in)",
+      "status": "FAIL",
+      "detail": "10 finding(s) fail the build",
+      "inputs": [
+        "security/policy.toml",
+        "security/exceptions.toml",
+        ".github/rulesets/main.json"
+      ],
+      "counts": {
+        "gating": 10,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-job-not-required",
+          "title": "job 'greet' in .github/workflows/bad.yml is not a required check",
+          "severity": "N/A",
+          "path": ".github/rulesets/main.json",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-missing-rule",
+          "title": "no 'pull_request' rule",
+          "severity": "N/A",
+          "path": ".github/rulesets/main.json",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-missing-rule",
+          "title": "no 'deletion' rule",
+          "severity": "N/A",
+          "path": ".github/rulesets/main.json",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-missing-rule",
+          "title": "no 'non_fast_forward' rule",
+          "severity": "N/A",
+          "path": ".github/rulesets/main.json",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "ruleset-unknown-check",
+          "title": "requires the check 'security scan', which no workflow job produces",
+          "severity": "N/A",
+          "path": ".github/rulesets/main.json",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "suppression-file",
+          "title": "Trivy ignore list. Use security/exceptions.toml instead.",
+          "severity": "N/A",
+          "path": ".trivyignore",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "exception-expired",
+          "title": "entry 1 (sca/CVE-2024-49768): expired on 2020-01-01",
+          "severity": "N/A",
+          "path": "security/exceptions.toml",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "exception-expiry-too-far",
+          "title": "entry 2 (sast/B602): expires 2099-12-31, more than 90 days ahead",
+          "severity": "N/A",
+          "path": "security/exceptions.toml",
+          "line": 2,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "exception-missing-reason",
+          "title": "entry 2 (sast/B602): a reason of 20 characters or more is required",
+          "severity": "N/A",
+          "path": "security/exceptions.toml",
+          "line": 2,
+          "disposition": "gating"
+        },
+        {
+          "stage": "policy",
+          "rule_id": "exception-no-expiry",
+          "title": "entry 3 (iac/DS-0002): 'expires' must be a date such as 2026-12-31",
+          "severity": "N/A",
+          "path": "security/exceptions.toml",
+          "line": 3,
+          "disposition": "gating"
+        }
+      ]
+    },
+    {
+      "stage": "workflow",
+      "tool": "actionlint 1.7.12 + pin check",
+      "status": "FAIL",
+      "detail": "4 finding(s) fail the build",
+      "inputs": [
+        ".github/workflows/bad.yml"
+      ],
+      "counts": {
+        "gating": 4,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "workflow",
+          "rule_id": "no-top-level-permissions",
+          "title": "no top-level permissions block: jobs get the repository default token scope",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "pull-request-target",
+          "title": "pull_request_target runs with secrets on code from a fork",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 8,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "unpinned-action",
+          "title": "actions/checkout@v4 is not pinned to a full commit SHA",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 15,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "actionlint-expression",
+          "title": "\"github.event.pull_request.title\" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable.",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 17,
+          "disposition": "gating"
+        }
+      ]
+    },
+    {
+      "stage": "secrets",
+      "tool": "gitleaks 8.30.1",
+      "status": "FAIL",
+      "detail": "1 finding(s) fail the build",
+      "inputs": [
+        "working tree"
+      ],
+      "counts": {
+        "gating": 1,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "secrets",
+          "rule_id": "generic-api-key",
+          "title": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations (working tree)",
+          "severity": "N/A",
+          "path": "settings.py",
+          "line": 8,
+          "disposition": "gating"
+        }
+      ]
+    },
+    {
+      "stage": "sast",
+      "tool": "bandit 1.9.4",
+      "status": "FAIL",
+      "detail": "2 finding(s) fail the build",
+      "inputs": [
+        "2 Python files",
+        "rule(s) B101 skipped by policy"
+      ],
+      "counts": {
+        "gating": 2,
+        "reported_only": 2,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "sast",
+          "rule_id": "B403",
+          "title": "Consider possible security implications associated with pickle module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "app.py",
+          "line": 7,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B404",
+          "title": "Consider possible security implications associated with the subprocess module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "app.py",
+          "line": 8,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B602",
+          "title": "subprocess call with shell=True identified, security issue.",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "path": "app.py",
+          "line": 13,
+          "disposition": "gating"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B301",
+          "title": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "path": "app.py",
+          "line": 18,
+          "disposition": "gating"
+        }
+      ]
+    },
+    {
+      "stage": "sca",
+      "tool": "trivy 0.76.2",
+      "status": "FAIL",
+      "detail": "2 finding(s) fail the build",
+      "inputs": [
+        "requirements.txt"
+      ],
+      "counts": {
+        "gating": 2,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "sca",
+          "rule_id": "CVE-2024-49768",
+          "title": "waitress: python-waitress: request processing race condition in HTTP pipelining with invalid first request",
+          "severity": "CRITICAL",
+          "path": "requirements.txt",
+          "package": "waitress",
+          "installed_version": "2.1.2",
+          "fixed_version": "3.0.1",
+          "disposition": "gating"
+        },
+        {
+          "stage": "sca",
+          "rule_id": "CVE-2024-49769",
+          "title": "waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion",
+          "severity": "HIGH",
+          "path": "requirements.txt",
+          "package": "waitress",
+          "installed_version": "2.1.2",
+          "fixed_version": "3.0.1",
+          "disposition": "gating"
+        }
+      ]
+    },
+    {
+      "stage": "iac",
+      "tool": "trivy 0.76.2",
+      "status": "FAIL",
+      "detail": "1 finding(s) fail the build",
+      "inputs": [
+        "Dockerfile"
+      ],
+      "counts": {
+        "gating": 1,
+        "reported_only": 3,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": [
+        {
+          "stage": "iac",
+          "rule_id": "DS-0002",
+          "title": "Image user should not be 'root'",
+          "severity": "HIGH",
+          "path": "Dockerfile",
+          "disposition": "gating"
+        },
+        {
+          "stage": "iac",
+          "rule_id": "DS-0026",
+          "title": "No HEALTHCHECK defined",
+          "severity": "LOW",
+          "path": "Dockerfile",
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "iac",
+          "rule_id": "DS-0005",
+          "title": "ADD instead of COPY",
+          "severity": "LOW",
+          "path": "Dockerfile",
+          "line": 8,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "iac",
+          "rule_id": "DS-0004",
+          "title": "Port 22 exposed",
+          "severity": "MEDIUM",
+          "path": "Dockerfile",
+          "line": 11,
+          "disposition": "below-threshold"
+        }
+      ]
+    },
+    {
+      "stage": "image",
+      "tool": "trivy",
+      "status": "NOT RUN",
+      "detail": "NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.",
+      "inputs": [],
+      "counts": {
+        "gating": 0,
+        "reported_only": 0,
+        "excepted": 0,
+        "path_excluded": 0
+      },
+      "findings": []
+    }
+  ]
+}

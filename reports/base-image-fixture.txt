@@ -1,0 +1,14 @@
+BASE IMAGE ONLY. Trivy pulled this image from the registry. It is the FROM line of the
+Dockerfile, not the image the Dockerfile builds, so later RUN steps are not reflected.
+
+Negative control. Target: fixtures/insecure
+This tree is insecure on purpose. Every stage must FAIL here and report each required finding.
+CAUGHT = the gate rejected it for the right reason. MISSED = the gate is broken.
+
+stage  control  gate status  tool          required findings  all findings that failed the gate
+-----  -------  -----------  ------------  -----------------  ------------------------------------------------------------------------------------------------------------
+image  CAUGHT   FAIL         trivy 0.76.2  CVE-2019-14697     CVE-2019-14697, CVE-2020-1967, CVE-2021-23840, CVE-2021-28831, CVE-2021-30139, CVE-2021-3450, CVE-2021-36159
+
+Verdict: CAUGHT (1 of 1 stages that ran rejected the insecure tree)
+
+[image] gate failed on 12 finding(s), including every required one

@@ -1,0 +1,55 @@
+BASE IMAGE ONLY. Trivy pulled this image from the registry. It is the FROM line of the
+Dockerfile, not the image the Dockerfile builds, so later RUN steps are not reflected.
+
+Security gate. Target: .
+Policy: fail on CRITICAL, HIGH. Vulnerabilities with no fix: reported, do not fail the build.
+
+stage  status  tool          fail build  reported only  excepted  path-excluded
+-----  ------  ------------  ----------  -------------  --------  -------------
+image  FAIL    trivy 0.76.2  18          14             0         0
+
+Verdict: FAIL
+
+[image] scanned: python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4), Python
+
+Findings: fails the build: 18
+  [image] CVE-2026-23949  HIGH  Python: jaraco.context 5.3.0 (fixed in 6.1.0)  jaraco.context: jaraco.context: Path traversal via malicious tar archives
+  [image] CVE-2026-24049  HIGH  Python: wheel 0.45.1 (fixed in 0.46.2)  wheel: wheel: Privilege Escalation or Arbitrary Code Execution via malicious wheel file unpacking
+  [image] CVE-2026-107364  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: Unauthenticated KDC DoS based on ASN.1 decoder read overrun
+  [image] CVE-2026-112315  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind unauthenticated memory leak DoS in RPCSEC_GSS buffer decode failure
+  [image] CVE-2026-112316  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind authenticated memory leak DoS in xdr_krb5_tl_data() decode failure
+  [image] CVE-2026-112317  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 KDC unauthenticated memory leak DoS in KDB keytab key decryption error path
+  [image] CVE-2026-112318  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind authenticated DoS exploiting dereference of null policy name pointers
+  [image] CVE-2026-112319  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind authenticated memory exhaustion DoS via unbounded RPC XDR allocation
+  [image] CVE-2026-112320  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind unauthenticated memory leak DoS via GSS-RPC auth flavor switching
+  [image] CVE-2026-112321  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind unauthenticated memory leak DoS via AUTH_GSSAPI_INIT error paths
+  [image] CVE-2026-112322  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind unauthenticated CPU DoS via AUTH_GSSAPI client states cleanup
+  [image] CVE-2026-112323  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 kadmind unauthenticated memory exhaustion via failed AUTH_GSSAPI_INIT requests
+  [image] CVE-2026-118380  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: kadmind: request alteration and protected information disclosure
+  [image] CVE-2026-119079  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 KDC unauthenticated CPU DoS via quadratic ASN.1 SEQUENCE OF decoding
+  [image] CVE-2026-40355  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT Kerberos 5: Denial of Service via NULL pointer dereference in NegoEx mechanism
+  [image] CVE-2026-40356  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT Kerberos 5 (krb5): Denial of Service via integer underflow and out-of-bounds read
+  [image] CVE-2026-71199  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: Alteration of authentication indicators in CAMMAC container
+  [image] CVE-2026-71200  HIGH  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: Unauthenticated KDC NULL pointer dereference KDC DoS via crafted PKINIT pre-auth request
+
+Findings: reported only (below threshold): 14
+  [image] CVE-2025-8869  MEDIUM  Python: pip 24.0 (fixed in 25.3)  pip: pip missing checks on symbolic link extraction
+  [image] CVE-2026-13346  MEDIUM  Python: pip 24.0 (fixed in 26.2.0)  pip: pip: Arbitrary file installation via malicious package indexes
+  [image] CVE-2026-1703  LOW  Python: pip 24.0 (fixed in 26.0)  pip: pip: Information disclosure via path traversal when installing crafted wheel archives
+  [image] CVE-2026-3219  MEDIUM  Python: pip 24.0 (fixed in 26.1)  pip: pip: Incorrect file installation due to improper archive handling
+  [image] CVE-2026-59890  MEDIUM  Python: setuptools 79.0.1 (fixed in 83.0.0)  setuptools: setuptools: MANIFEST.in exclusion bypass in sdist via Unicode normalization collision (NFC/NFD)
+  [image] CVE-2026-6357  MEDIUM  Python: pip 24.0 (fixed in 26.1)  pip: pip: Arbitrary code execution or information disclosure via malicious wheel package installation
+  [image] CVE-2026-8643  MEDIUM  Python: pip 24.0 (fixed in 26.1.2)  python-pip: Path traversal via malicious entry point name in pip wheel installation allows arbitrary file overwrite
+  [image] GHSA-xmj3-9gf7-h52w  LOW  Python: setuptools 79.0.1 (fixed in 84.1.0)  setuptools: Windows path escape via namespace_packages.txt during legacy wheel installation  Description
+  [image] CVE-2026-107708  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: krb5: Denial of Service via malformed PAC in S4U2Proxy requests
+  [image] CVE-2026-107778  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: krb5: Denial of Service via crafted forwarded credentials
+  [image] CVE-2026-107884  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: Unauthorized key reset of protected principal via kpasswd
+  [image] CVE-2026-111423  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: Improper authorization via flawed PAC checksum verification
+  [image] CVE-2026-112314  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): krb5-libs 1.22.2-r1 (fixed in 1.22.3-r0)  krb5: MIT krb5 GSS-RPC client memory leak on XID mismatch retries
+  [image] CVE-2026-4738  MEDIUM  python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 (alpine 3.24.4): zlib 1.3.2-r1 (fixed in 1.4-r0)  Improper Restriction of Operations within the Bounds of a Memory Buffe ...
+
+Findings: reported only (no fix published): 0
+
+Findings: accepted by exception: 0
+
+Findings dropped by path exclusion (fixtures/insecure): 0

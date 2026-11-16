@@ -1,0 +1,119 @@
+{
+  "kind": "control",
+  "target": "fixtures/insecure",
+  "verdict": "CAUGHT",
+  "stages": [
+    {
+      "stage": "policy",
+      "tool": "gate (built in)",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 10 finding(s), including every required one",
+      "must_flag": [
+        "exception-expired",
+        "exception-missing-reason",
+        "exception-expiry-too-far",
+        "exception-no-expiry",
+        "suppression-file",
+        "ruleset-unknown-check",
+        "ruleset-missing-rule"
+      ],
+      "flagged": [
+        "exception-expired",
+        "exception-expiry-too-far",
+        "exception-missing-reason",
+        "exception-no-expiry",
+        "ruleset-job-not-required",
+        "ruleset-missing-rule",
+        "ruleset-unknown-check",
+        "suppression-file"
+      ]
+    },
+    {
+      "stage": "workflow",
+      "tool": "actionlint 1.7.12 + pin check",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 4 finding(s), including every required one",
+      "must_flag": [
+        "actionlint-expression",
+        "unpinned-action",
+        "pull-request-target",
+        "no-top-level-permissions"
+      ],
+      "flagged": [
+        "actionlint-expression",
+        "no-top-level-permissions",
+        "pull-request-target",
+        "unpinned-action"
+      ]
+    },
+    {
+      "stage": "secrets",
+      "tool": "gitleaks 8.30.1",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 1 finding(s), including every required one",
+      "must_flag": [
+        "generic-api-key"
+      ],
+      "flagged": [
+        "generic-api-key"
+      ]
+    },
+    {
+      "stage": "sast",
+      "tool": "bandit 1.9.4",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 2 finding(s), including every required one",
+      "must_flag": [
+        "B602",
+        "B301"
+      ],
+      "flagged": [
+        "B301",
+        "B602"
+      ]
+    },
+    {
+      "stage": "sca",
+      "tool": "trivy 0.76.2",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 2 finding(s), including every required one",
+      "must_flag": [
+        "CVE-2024-49768",
+        "CVE-2024-49769"
+      ],
+      "flagged": [
+        "CVE-2024-49768",
+        "CVE-2024-49769"
+      ]
+    },
+    {
+      "stage": "iac",
+      "tool": "trivy 0.76.2",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 1 finding(s), including every required one",
+      "must_flag": [
+        "DS-0002"
+      ],
+      "flagged": [
+        "DS-0002"
+      ]
+    },
+    {
+      "stage": "image",
+      "tool": "trivy",
+      "gate_status": "NOT RUN",
+      "control": "NOT RUN",
+      "detail": "NOT RUN LOCALLY: needs a built container image. CI builds one and passes it with --image.",
+      "must_flag": [
+        "CVE-2019-14697"
+      ],
+      "flagged": []
+    }
+  ]
+}

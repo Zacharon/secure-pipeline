@@ -1,0 +1,26 @@
+{
+  "kind": "control",
+  "target": "fixtures/insecure",
+  "verdict": "CAUGHT",
+  "stages": [
+    {
+      "stage": "image",
+      "tool": "trivy 0.76.2",
+      "gate_status": "FAIL",
+      "control": "CAUGHT",
+      "detail": "gate failed on 12 finding(s), including every required one",
+      "must_flag": [
+        "CVE-2019-14697"
+      ],
+      "flagged": [
+        "CVE-2019-14697",
+        "CVE-2020-1967",
+        "CVE-2021-23840",
+        "CVE-2021-28831",
+        "CVE-2021-30139",
+        "CVE-2021-3450",
+        "CVE-2021-36159"
+      ]
+    }
+  ]
+}
