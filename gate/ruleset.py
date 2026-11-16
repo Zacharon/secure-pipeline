@@ -133,38 +133,59 @@ def workflow_check_names(target: Path) -> dict[str, str]:
     return names
 
 
-def pattern_regex(pattern: str) -> re.Pattern:
-    """A CODEOWNERS pattern as a regular expression over repository-relative paths.
+# The CODEOWNERS patterns this check understands. A line outside this subset is
+# a finding (codeowners-unsupported-pattern), with or without owners, and gives
+# no ownership. Inside it, matching follows git exactly (tests compare it with
+# `git check-ignore`): literal segments of letters, digits, `.`, `_` and `-`,
+# `*` inside a segment, `**` only as a whole segment, and an optional leading
+# or trailing slash.
+SEGMENT = re.compile(r"\*\*|[A-Za-z0-9._*-]+")
 
-    gitignore rules as GitHub applies them: a slash at the start or in the
-    middle anchors the pattern to the root; otherwise it matches at any
-    depth. `*` and `?` stay within one path segment and `**` crosses them. A
-    pattern naming a directory covers everything under it, except that a
-    wildcard in the last segment matches only that level (`docs/*` does not
-    cover `docs/a/b.md`).
-    """
-    anchored = pattern.startswith("/") or "/" in pattern.rstrip("/")
-    body = pattern.strip("/")
-    out, index = "", 0
-    while index < len(body):
-        if body.startswith("**/", index):
-            out, index = out + "(?:.*/)?", index + 3
-        elif body.startswith("**", index):
-            out, index = out + ".*", index + 2
-        elif body[index] == "*":
-            out, index = out + "[^/]*", index + 1
-        elif body[index] == "?":
-            out, index = out + "[^/]", index + 1
-        else:
-            out, index = out + re.escape(body[index]), index + 1
-    last = body.rsplit("/", 1)[-1]
-    if pattern.endswith("/"):
-        suffix = "/.*$"
-    elif ("*" in last or "?" in last) and last != "**":
-        suffix = "$"
-    else:
-        suffix = "(?:/.*)?$"
-    return re.compile(("^" if anchored else "^(?:.*/)?") + out + suffix)
+
+def unsupported_reason(pattern: str) -> str | None:
+    body = pattern[1:] if pattern.startswith("/") else pattern
+    body = body[:-1] if body.endswith("/") else body
+    if not body:
+        return "an empty pattern"
+    for segment in body.split("/"):
+        if not SEGMENT.fullmatch(segment) or (segment != "**" and "**" in segment):
+            return f"segment '{segment}' is outside the supported subset (letters, digits, . _ -, * within a segment, ** as a whole segment)"
+    return None
+
+
+class CodeownersRule:
+    """One supported CODEOWNERS line, matched as git matches a .gitignore line."""
+
+    def __init__(self, pattern: str, owners: tuple[str, ...]):
+        self.owners = owners
+        self.directory_only = pattern.endswith("/")
+        body = pattern.strip("/")
+        anchored = pattern.startswith("/") or "/" in body
+        segments = body.split("/")
+        parts = []
+        for index, segment in enumerate(segments):
+            last = index == len(segments) - 1
+            if segment == "**":
+                parts.append(".*" if last else "(?:[^/]+/)*")
+            else:
+                parts.append("[^/]*".join(re.escape(piece) for piece in segment.split("*")) + ("" if last else "/"))
+        regex = "".join(parts)
+        self.regex = re.compile(("" if anchored else "(?:[^/]+/)*") + regex)
+        # git lets a match on a parent directory cover everything below it. For a
+        # wildcard in the last segment of a file pattern, GitHub documents that it
+        # does not (`docs/*` does not own `docs/a/b.md`), so such a match is only
+        # "possible", never "certain".
+        self.wild_file_pattern = not self.directory_only and "*" in segments[-1] and segments[-1] != "**"
+
+    def match(self, path: str) -> str | None:
+        """'certain', 'possible' or None for a file path."""
+        parts = path.split("/")
+        if not self.directory_only and self.regex.fullmatch(path):
+            return "certain"
+        for depth in range(len(parts) - 1, 0, -1):  # ancestor directories, nearest first
+            if self.regex.fullmatch("/".join(parts[:depth])):
+                return "possible" if self.wild_file_pattern else "certain"
+        return None
 
 
 # `@user` (GitHub logins: letters, digits, single hyphens, 39 characters),
@@ -175,40 +196,42 @@ OWNER = re.compile(
 )
 
 
-def parse_codeowners(text: str) -> tuple[list[tuple[re.Pattern, tuple[str, ...]]], list[tuple[int, str]]]:
-    """Return (rules in file order, invalid lines). GitHub skips invalid lines, and so does this."""
-    rules, invalid = [], []
+def parse_codeowners(text: str) -> tuple[list[CodeownersRule], list[tuple[int, str, str]]]:
+    """Return (supported rules in file order, problems as (line, rule id, reason))."""
+    rules, problems = [], []
     for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         line = line.split(" #", 1)[0].strip()
         pattern, *owners = line.split()
-        if pattern.startswith(("!", "\\#")) or "[" in pattern or "]" in pattern:
-            invalid.append((number, f"pattern '{pattern}' uses syntax CODEOWNERS does not support"))
+        reason = unsupported_reason(pattern)
+        if reason:
+            problems.append((number, "codeowners-unsupported-pattern", f"pattern '{pattern}': {reason}"))
             continue
         bad = [owner for owner in owners if not OWNER.fullmatch(owner)]
         if bad:
-            invalid.append((number, f"owner {', '.join(bad)} is not @user, @org/team or an email address"))
+            problems.append((number, "codeowners-invalid-line", f"owner {', '.join(bad)} is not @user, @org/team or an email address"))
             continue
-        rules.append((pattern_regex(pattern), tuple(owners)))
-    return rules, invalid
+        rules.append(CodeownersRule(pattern, tuple(owners)))
+    return rules, problems
 
 
-def effective_owners(path: str, rules: list[tuple[re.Pattern, tuple[str, ...]]]) -> tuple[str, ...]:
-    """Owners of `path`: the last matching rule wins, and a rule with no owners clears ownership."""
-    owners: tuple[str, ...] = ()
-    for regex, rule_owners in rules:
-        if regex.match(path):
-            owners = rule_owners
-    return owners
+def effective_owners(path: str, rules: list[CodeownersRule]) -> tuple[str, ...]:
+    """Owners of `path`, failing closed: the last rule that might match decides, and
+    it only grants ownership if it certainly matches and lists owners."""
+    for rule in reversed(rules):
+        kind = rule.match(path)
+        if kind is not None:
+            return rule.owners if kind == "certain" else ()
+    return ()
 
 
-GATE_PATH_REGEXES = tuple(pattern_regex(pattern) for pattern in GATE_PATH_PATTERNS)
+GATE_PATH_RULES = tuple(CodeownersRule(pattern, ("gate",)) for pattern in GATE_PATH_PATTERNS)
 
 
 def is_gate_file(path: str) -> bool:
-    return any(regex.match(path) for regex in GATE_PATH_REGEXES)
+    return any(rule.match(path) for rule in GATE_PATH_RULES)
 
 
 def repository_files(target: Path) -> list[str]:
@@ -345,10 +368,10 @@ def check_codeowners_file(codeowners: str | None, files: list[str]) -> list[Find
     """Every gate file in `files` must have an owner, evaluated the way GitHub does."""
     if codeowners is None:
         return [_finding("codeowners-missing", f"no {CODEOWNERS_FILE}: nobody owns the gate's own files", CODEOWNERS_FILE)]
-    rules, invalid = parse_codeowners(codeowners)
+    rules, problems = parse_codeowners(codeowners)
     findings = [
-        Finding(stage="policy", rule_id="codeowners-invalid-line", title=f"{why}; GitHub skips this line", path=CODEOWNERS_FILE, line=number)
-        for number, why in invalid
+        Finding(stage="policy", rule_id=rule_id, title=f"{why}; this line grants no ownership", path=CODEOWNERS_FILE, line=number)
+        for number, rule_id, why in problems
     ]
     findings += [
         _finding("codeowners-gap", f"{path} has no code owner, so a change to it needs no review", CODEOWNERS_FILE)

@@ -221,56 +221,83 @@ def tracked_local_only_files(target: Path, policy: Policy) -> tuple[frozenset[st
     return frozenset(paths), findings
 
 
-# Trivy's inline ignore comments, mirroring pkg/iac/ignore/parse.go in the
-# pinned v0.76.2: a line is split on spaces, each word has leading `#`, `/`
-# and `*` removed, and a word starting with one of these prefixes, followed
-# by an `ignore` key with a non-empty id among its `:`-separated pairs, is a
-# rule. Trivy matches the prefix case-sensitively and splits on single spaces;
-# this check is looser on purpose (any case, any whitespace), so everything
-# Trivy would honour is caught. Trivy has no switch to turn these off.
+# Trivy's inline ignore comments. Trivy 0.76.2 (pkg/iac/ignore/parse.go)
+# splits a file on "\n", trims each line, splits it on single spaces, trims
+# each word and strips leading `#`, `/` and `*`; a word that then starts with
+# one of these prefixes is split on `:` into key/value pairs, and an `ignore`
+# key with a non-empty value (before any `[`) is a rule. This check does that
+# exactly, and then again with two kinds of leniency on top: any whitespace
+# separates words, and case is ignored. A comment Trivy would honour is always
+# found; some it would not honour are found too. Trivy has no switch to turn
+# these comments off.
 INLINE_PREFIXES = ("trivy" + ":", "tfsec" + ":")
-INLINE_MAX_BYTES = 5_000_000
 
 
-def inline_ignore_rule(word: str) -> str | None:
-    """The check id a word would ask Trivy to ignore, or None."""
+def _rule_from_word(word: str, fold_case: bool) -> str | None:
     word = word.strip().lstrip("#/*")
-    lowered = word.lower()
-    prefix = next((p for p in INLINE_PREFIXES if lowered.startswith(p)), None)
+    compare = word.lower() if fold_case else word
+    prefix = next((p for p in INLINE_PREFIXES if compare.startswith(p)), None)
     if prefix is None:
         return None
     segments = word[len(prefix) :].split(":")
     for index in range(0, len(segments) - 1, 2):
-        if segments[index].strip().lower() == "ignore":
-            rule = segments[index + 1].split("[", 1)[0].strip()
+        key = segments[index].strip().lower() if fold_case else segments[index]
+        if key == "ignore":
+            rule = segments[index + 1].split("[", 1)[0]
+            rule = rule.strip() if fold_case else rule
             if rule:
                 return rule
     return None
 
 
-def find_inline_ignores(target: Path, local_only_dirs: tuple[str, ...] = (".git",)) -> list[Finding]:
-    """Report every Trivy inline ignore comment in the tree's text files."""
-    findings = []
+def inline_ignore_rule(word: str) -> str | None:
+    """The check id a single word asks Trivy to ignore, or None (lenient on case)."""
+    return _rule_from_word(word, fold_case=True)
+
+
+def inline_ignore_rules(line: str) -> list[str]:
+    """Every rule a line asks for, under Trivy's tokenisation and the lenient one."""
+    line = line.strip()
+    exact = [_rule_from_word(word, fold_case=False) for word in line.split(" ") if word.strip()]
+    lenient = [_rule_from_word(word, fold_case=True) for word in re.split(r"\s+", line) if word]
+    return sorted({rule for rule in exact + lenient if rule})
+
+
+class UnreadableFile(Exception):
+    """A file in the tree could not be read, so it may hold an inline ignore."""
+
+
+def files_to_check(target: Path, local_only_dirs: tuple[str, ...]) -> list[Path]:
+    """Files a scanner could read: tracked plus untracked-not-ignored in a git
+    checkout, otherwise every file. Top-level local-only directories are not
+    walked; the policy stage proves nothing committed is there."""
+    git = find_git()
+    if git:
+        result = run([git, "-C", str(target), "ls-files", "-z", "-co", "--exclude-standard"], cwd=target, timeout=120)
+        if result.returncode == 0:
+            relative = sorted({path for path in result.stdout.split("\0") if path})
+            return [target / path for path in relative if path.split("/", 1)[0] not in local_only_dirs]
+    found = []
     for root, dirs, files in os.walk(target):
         here = Path(root)
         if here == target:
             dirs[:] = [name for name in dirs if name not in local_only_dirs]
         dirs[:] = sorted(name for name in dirs if name != ".git")
-        for name in sorted(files):
-            path = here / name
-            try:
-                if path.stat().st_size > INLINE_MAX_BYTES:
-                    continue
-                data = path.read_bytes()
-            except OSError:
-                continue
-            if b"\0" in data[:8192]:
-                continue  # binary
-            text = data.decode("utf-8", errors="replace")
-            for number, line in enumerate(text.splitlines(), start=1):
-                for word in re.split(r"\s+", line):
-                    rule = inline_ignore_rule(word)
-                    if rule:
+        found += [here / name for name in sorted(files)]
+    return found
+
+
+def find_inline_ignores(target: Path, local_only_dirs: tuple[str, ...] = (".git",)) -> list[Finding]:
+    """Report every Trivy inline ignore comment. Files are streamed, so size does
+    not matter; a file that exists but cannot be read raises UnreadableFile."""
+    findings = []
+    for path in files_to_check(target, local_only_dirs):
+        if path.is_symlink() or not path.exists():
+            continue  # a deleted tracked file, or a link: Trivy does not follow links either
+        try:
+            with open(path, "rb") as handle:
+                for number, raw in enumerate(handle, start=1):
+                    for rule in inline_ignore_rules(raw.decode("utf-8", errors="replace")):
                         findings.append(
                             Finding(
                                 stage="policy",
@@ -281,4 +308,6 @@ def find_inline_ignores(target: Path, local_only_dirs: tuple[str, ...] = (".git"
                                 line=number,
                             )
                         )
+        except OSError as error:
+            raise UnreadableFile(f"could not read {path.relative_to(target).as_posix()}: {error.strerror}") from None
     return findings

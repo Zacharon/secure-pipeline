@@ -18,6 +18,7 @@ from gate import STAGES
 from gate.exceptions import (
     EXCEPTIONS_FILE,
     ExceptionEntry,
+    UnreadableFile,
     find_inline_ignores,
     find_suppression_files,
     load_exceptions,
@@ -133,6 +134,11 @@ def run_stage(
     if stage == "policy":
         has_file = (target / EXCEPTIONS_FILE).is_file()
         rulesets, ruleset_problems = find_ruleset_problems(target)
+        try:
+            inline = find_inline_ignores(target, policy.local_only_dirs)
+        except UnreadableFile as error:
+            result.tool, result.status, result.detail = "gate (built in)", ERROR, str(error)
+            return result
         output = ScanOutput(
             tool="gate (built in)",
             inputs=[
@@ -143,7 +149,7 @@ def run_stage(
             findings=[
                 *policy_problems,
                 *find_suppression_files(target, policy.local_only_dirs),
-                *find_inline_ignores(target, policy.local_only_dirs),
+                *inline,
                 *ruleset_problems,
             ],
         )

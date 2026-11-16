@@ -360,7 +360,7 @@ def _db_note() -> list[str]:
     return [f"vulnerability database not updated ({OFFLINE_VARIABLE}=1)"] if _offline() else []
 
 
-def _trivy(arguments: list[str], cwd: Path) -> tuple[dict, str]:
+def _trivy(arguments: list[str], cwd: Path, env: dict | None = None) -> tuple[dict, str]:
     binary, version = require_tool("trivy", untrusted=cwd)
     with tempfile.TemporaryDirectory() as scratch:
         report = Path(scratch) / "trivy.json"
@@ -371,7 +371,7 @@ def _trivy(arguments: list[str], cwd: Path) -> tuple[dict, str]:
             "--ignorefile", "",  # a .trivyignore in the tree does not count
             *TRIVY_COMMON,
         ]  # fmt: skip
-        result = run(command, cwd=cwd)
+        result = run(command, cwd=cwd, env=env)
         # No --exit-code is passed, so Trivy exits 0 on a completed scan
         # whatever it found. Any other code is a failed scan.
         if result.returncode != 0:
@@ -431,10 +431,21 @@ def scan_sca(target: Path, policy: Policy) -> ScanOutput:
     return ScanOutput(tool=f"trivy {version}", inputs=_mark_excluded(targets, policy) + _db_note(), findings=findings)
 
 
+# Variables that point Trivy at a cache. A cache can hold a checks bundle
+# (policy/content), and with --skip-check-update Trivy loads that instead of
+# the checks built into the binary. IaC scans get none of these.
+CACHE_VARIABLES = ("TRIVY_CACHE_DIR", "XDG_CACHE_HOME")
+
+
 def scan_iac(target: Path, policy: Policy) -> ScanOutput:
-    # --skip-check-update keeps the checks that ship inside the pinned binary,
-    # so the same Trivy version always applies the same rules.
-    data, version = _trivy(["config", "--skip-check-update", *_skip_dirs(policy), "."], cwd=target)
+    # --skip-check-update plus a fresh, empty, gate-owned cache directory: Trivy
+    # finds no cached checks bundle and uses the checks embedded in the pinned
+    # binary, so the same Trivy version always applies the same rules, and no
+    # cache on the machine can replace them.
+    environment = {key: value for key, value in scanner_env().items() if key.upper() not in CACHE_VARIABLES}
+    with tempfile.TemporaryDirectory(prefix="gate-iac-cache-") as cache:
+        arguments = ["config", "--skip-check-update", "--cache-dir", cache, *_skip_dirs(policy), "."]
+        data, version = _trivy(arguments, cwd=target, env=environment)
     targets, findings = parse_trivy_misconfigurations(data)
     if not targets:
         raise ScanError("no Dockerfile or other IaC file found: nothing to scan")
