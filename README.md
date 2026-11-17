@@ -74,11 +74,15 @@ The last two boxes depend on the ruleset being applied. See
 
 The whole policy is one file, [`security/policy.toml`](security/policy.toml).
 Unknown keys are rejected. A policy that does not fail on CRITICAL, HIGH and
-UNKNOWN, or that lets unfixed vulnerabilities through, is refused, so the gate
-cannot be weakened by a typo or a quiet edit. A HIGH or CRITICAL finding fails
-the build whatever the scanner's confidence and whether or not a fix exists;
-the only way past one is a dated exception (next section). This table is
-generated from that file:
+UNKNOWN, or that lets unfixed vulnerabilities through, is refused, so a typo
+cannot weaken the gate. A deliberate edit still can: a pull request that
+changes the gate is judged by the gate as that pull request leaves it, and
+with one maintainer the owner bypasses code-owner review (see
+[Branch ruleset](#branch-ruleset) and [Known limits](#known-limits)). A HIGH or
+CRITICAL finding fails the build whatever the scanner's confidence and whether
+or not a fix exists. Outside the one excluded path, `fixtures/insecure` (see
+[Proof that the gate fails](#proof-that-the-gate-fails)), the only way past one
+is a dated exception (next section). This table is generated from that file:
 
 <!-- BEGIN GENERATED: gate-policy -->
 | Stage | Tool | Fails the build on |
