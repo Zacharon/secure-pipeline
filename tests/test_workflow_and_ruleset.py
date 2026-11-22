@@ -610,4 +610,7 @@ def test_a_workflows_folder_with_no_workflow_file_requires_no_rulesets(tmp_path)
     folder = tmp_path / ".github" / "workflows"
     folder.mkdir(parents=True)
     (folder / "README.md").write_text("Notes, not a workflow.\n", encoding="utf-8")
+    # Matches the glob *.y*ml but is not a workflow, and the scanner skips it (second repair review).
+    (folder / "notes.yhtml").write_text("not: yaml\n", encoding="utf-8")
+    (folder / "old.yml").mkdir()  # a folder named like a workflow is not one either
     assert find_ruleset_problems(tmp_path) == ([], [])

@@ -31,6 +31,7 @@ import yaml
 
 from gate.model import Finding
 from gate.policy import SEVERITIES, Policy, normalize_path
+from gate.ruleset import workflow_files
 from gate.tools import ToolError, require_tool, run, scanner_env, tail
 from gate.workflow_guard import check_workflow_contract
 
@@ -589,8 +590,7 @@ def actionlint_findings(returncode: int, stdout: str, stderr: str = "") -> list[
 
 
 def scan_workflow(target: Path, policy: Policy) -> ScanOutput:
-    folder = target / ".github" / "workflows"
-    files = sorted(p for p in folder.glob("*") if p.suffix in (".yml", ".yaml")) if folder.is_dir() else []
+    files = workflow_files(target)
     if not files:
         raise ScanError("no workflow files under .github/workflows: nothing to lint")
     names = [p.relative_to(target).as_posix() for p in files]

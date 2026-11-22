@@ -74,6 +74,14 @@ def run(tree, *arguments):
     return subprocess.run([sys.executable, *arguments], cwd=tree, capture_output=True, text=True, timeout=300, check=False)
 
 
+def test_the_test_tree_holds_no_file_from_the_checkout_root(tmp_path):
+    """The trees below are built from owned paths; nothing at the root of the checkout is copied."""
+    tree = owned_tree(tmp_path)
+    assert sorted(entry.name for entry in tree.iterdir()) == ["gate", "scripts", "security", "tests"]
+    root_files = [entry.name for entry in REPO_ROOT.iterdir() if entry.is_file()]
+    assert root_files and not any((tree / name).exists() for name in root_files)
+
+
 def test_every_ci_python_command_keeps_the_root_off_the_front_of_the_path():
     """`python -P ...`, or a script under scripts/ (Python then puts scripts/, not the root, first)."""
     commands = list(ci_python_commands())

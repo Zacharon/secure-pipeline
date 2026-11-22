@@ -108,9 +108,16 @@ def job_check_names(job_id: str, job: dict) -> list[str]:
 
 
 def workflow_files(target: Path) -> list[Path]:
-    """The workflow files GitHub would run: YAML files directly under .github/workflows."""
+    """The workflow files GitHub would run: regular .yml or .yaml files directly under .github/workflows.
+
+    The one definition the workflow scanner, the check-name map and the
+    missing-ruleset rule all use, so they cannot disagree about what a
+    workflow is.
+    """
     folder = target / WORKFLOW_DIR
-    return sorted(folder.glob("*.y*ml")) if folder.is_dir() else []
+    if not folder.is_dir():
+        return []
+    return sorted(path for path in folder.iterdir() if path.is_file() and path.suffix in (".yml", ".yaml"))
 
 
 def workflow_check_names(target: Path) -> dict[str, str]:

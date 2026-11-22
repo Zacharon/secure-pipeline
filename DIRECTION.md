@@ -593,6 +593,15 @@ each fixed:
   (`workflow_files`). Test:
   `test_a_workflows_folder_with_no_workflow_file_requires_no_rulesets`.
 
+A second review of those repairs found two more. The new discovery used the
+glob `*.y*ml`, which matches names such as `notes.yhtml` that the workflow
+scanner skips; the scanner, the check-name map and the missing-ruleset rule now
+share one `workflow_files()` (regular files ending exactly in `.yml` or
+`.yaml`), and the test has a near-match file and a folder named `old.yml`. And
+the isolation tests asserted only how their planted files behaved, so going
+back to copying the whole checkout would not have failed them;
+`test_the_test_tree_holds_no_file_from_the_checkout_root` now does.
+
 ## 5. Verification
 
 Set up once: create a virtual environment, `pip install --require-hashes -r
