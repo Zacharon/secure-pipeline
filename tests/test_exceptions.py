@@ -154,3 +154,16 @@ def test_every_fixture_exception_is_rejected(policy):
         "exception-missing-reason",
         "exception-no-expiry",
     }
+
+
+def test_policy_and_workflow_findings_cannot_be_excepted(policy):
+    """Those stages police the register, the scanner ignore files and the workflow itself.
+
+    Before the sprint review (2026-11-21) a valid entry for either stage was
+    accepted and suppressed its finding.
+    """
+    for stage, rule in (("policy", "suppression-file"), ("workflow", "continue-on-error")):
+        valid, problems = parse(policy, {**GOOD, "stage": stage, "id": rule})
+        assert valid == [] and rule_ids(problems) == ["exception-stage-not-allowed"]
+        kept, _ = evaluate(stage, [Finding(stage=stage, rule_id=rule, title="x", path=".trivyignore")], policy, valid)
+        assert kept[0].disposition == GATING

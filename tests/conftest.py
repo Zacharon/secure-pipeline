@@ -15,7 +15,9 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
+# Appended, not inserted: a file added at the root must not replace a module
+# the tests import (tests/test_root_isolation.py).
+sys.path.append(str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from gate.policy import load_policy  # noqa: E402

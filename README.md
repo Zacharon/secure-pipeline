@@ -26,7 +26,8 @@ keys, findings fixtures and data in this repository are synthetic.
   Small on purpose. It exists so the scanners have real code, a real
   dependency and a real image to look at.
 - `gate/`: the gate. It runs each scanner, applies one policy file to the
-  findings and decides pass or fail. CI and a laptop run the same command.
+  findings and decides pass or fail. CI and a laptop run the same gate code;
+  CI starts it through `scripts/run_gate.py` (see below).
 - `security/policy.toml`: the policy. What fails the build, how unfixed
   vulnerabilities are treated, how an exception is recorded.
 - `fixtures/insecure/`: the negative control. A tree with one deliberate
@@ -42,7 +43,7 @@ flowchart TD
     pr["Pull request, push to main,<br/>or weekly schedule"] --> wf["security-gate workflow"]
     pol[("security/policy.toml<br/>security/exceptions.toml")] -. read by every job .-> gates
 
-    subgraph gates["One job per control: python -m gate run --stage NAME"]
+    subgraph gates["One job per control: scripts/run_gate.py run --stage NAME"]
         direction LR
         g1["gate / policy<br/>exceptions, ignore files,<br/>ruleset drift"]
         g2["gate / workflow<br/>actionlint + pin check"]
@@ -109,6 +110,10 @@ with `stage`, `id`, `reason`, `owner` and `expires`. The `policy` stage fails
 the build if an entry has no real reason, no owner, no expiry, an expiry in
 the past, or an expiry further out than the limit above. A rejected entry
 suppresses nothing. An entry that matches no finding is reported as unused.
+Only scanner findings can be accepted (`secrets`, `sast`, `sca`, `iac`,
+`image`). An entry for the `policy` or `workflow` stage is itself a finding,
+because those stages police the register, the ignore files and the workflow;
+an exception there would let the register switch off its own checks.
 
 Scanner-native shortcuts are closed. The gate runs Bandit with
 `--ignore-nosec` and its own empty `--ini` file (otherwise Bandit obeys a
@@ -127,6 +132,19 @@ the gate sees them. The pinned Trivy has no switch to turn that off, so the
 `policy` stage reports every such comment anywhere in the tree. The check
 mirrors Trivy's own parser and is looser than it (any case, any whitespace),
 so a comment Trivy would honour cannot slip past it.
+
+The gate's own process cannot be redirected by a file at the repository root.
+CODEOWNERS owns the gate's directories, not every name a pull request could add
+at the root, and `python -m` puts the working directory first on the import
+path: before this was fixed, a root-level `yaml.py` ran inside the gate and the
+policy stage exited 0. Every CI step now starts Python with `-P`, or runs a
+script under `scripts/`, so the root is never first on the path; the gate runs
+through `scripts/run_gate.py`, which adds the root at the end, after the
+standard library and the installed packages; and pytest reads only
+`tests/pytest.ini` (`-c`), so a root `conftest.py` or `pytest.ini` is ignored.
+`tests/test_root_isolation.py` plants such files and requires the CI commands
+to ignore them, with negative controls showing the plain commands do not.
+`python -m gate` is for local runs.
 
 Nothing from the scanned tree runs, and nothing in the environment changes
 what is checked. Bandit runs as `python -I`, so a `bandit.py` in the tree is
@@ -165,9 +183,9 @@ Result of the last local run, generated from `reports/gate.json` and
 | Stage | Tool | This repository | `fixtures/insecure` | Finding ids that failed the gate in the fixture |
 |---|---|---|---|---|
 | `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `codeowners-missing`, `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `inline-ignore`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-no-code-owner-review`, `ruleset-unknown-check`, `suppression-file` |
-| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `actionlint-if-cond`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action`, `workflow-conditional-step`, `workflow-job-not-allowed`, `workflow-step-not-allowed`, `workflow-trigger-not-allowed` |
+| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `actionlint-if-cond`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action`, `workflow-conditional-step`, `workflow-job-not-allowed`, `workflow-permissions-not-allowed`, `workflow-step-not-allowed`, `workflow-trigger-not-allowed` |
 | `secrets` | gitleaks 8.30.1 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `generic-api-key` |
-| `sast` | bandit 1.9.4 | PASS (0 failing, 12 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
+| `sast` | bandit 1.9.4 | PASS (0 failing, 14 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
 | `sca` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `CVE-2024-49768`, `CVE-2024-49769` |
 | `iac` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `DS-0002` |
 | `image` | trivy | NOT RUN LOCALLY | NOT RUN LOCALLY | - |
@@ -206,8 +224,8 @@ reason in the policy file, and a test fails if a second one appears.
 
 | Stage | Tool | Finds | Does not find |
 |---|---|---|---|
-| `policy` | built into `gate/` | Expired, unexplained or over-long exceptions. Scanner config and ignore files anywhere in the tree. Committed files in skipped directories. A ruleset that requires a check no job produces, a job the ruleset forgot, a ruleset without code-owner review, a gate file with no code owner. | Whether an exception's reason is true. Whether the ruleset is actually applied on GitHub, or still matches the committed file. |
-| `workflow` | actionlint, plus a pin check in `gate/scanners.py` | Workflow syntax and expression errors, untrusted event fields used in `run:`, actions not pinned to a commit SHA, `pull_request_target`, a missing top-level `permissions` block, `continue-on-error`, a command ending in `\|\| true`, and a job-level `if:` (a skipped job reports Success, so a required check could pass without running). | Whether a pinned commit is a good one. What a pinned action does at run time. Job-level permissions that are wider than needed. Other ways to make a script exit 0 (`set +e`, a wrapper script). The pin check reads lines, it is not a YAML parser. shellcheck is switched off so local and CI results match. |
+| `policy` | built into `gate/` | Expired, unexplained or over-long exceptions. Scanner config and ignore files anywhere in the tree. Committed files in skipped directories. A ruleset that requires a check no job produces, a job the ruleset forgot, a ruleset without code-owner review, a missing ruleset file, a gate file with no code owner, an exception for a `policy` or `workflow` finding. | Whether an exception's reason is true. Whether the ruleset is actually applied on GitHub, or still matches the committed file. |
+| `workflow` | actionlint, a pin check in `gate/scanners.py`, and the workflow allowlist in `gate/workflow_guard.py` | Workflow syntax and expression errors, untrusted event fields used in `run:`, actions not pinned to a commit SHA, `pull_request_target`, a missing top-level `permissions` block, `continue-on-error`, a command ending in `\|\| true`, and a job-level `if:` (a skipped job reports Success, so a required check could pass without running). The allowlist adds: any command, action, input, key or environment variable it does not name (so `set +e` is caught), token scopes other than the listed ones, and an image job without its non-root and health check. | Whether a pinned commit is a good one. What a pinned action or an allowed command does at run time, for example a wrapper script that exits 0. The pin check reads lines, it is not a YAML parser. shellcheck is switched off so local and CI results match. |
 | `secrets` | gitleaks | Known token formats and high-entropy values assigned to key-like names, in the working tree and in git history. | Secrets with no recognisable shape. Whether a found key is live. Secrets kept outside the repository (CI variables, images, chat). It reports a secret after it was pushed, when it is already public: see below. |
 | `sast` | Bandit | Risky Python calls by pattern: `shell=True`, `pickle`, `eval`, weak hashes and similar. | Bandit matches syntax, it does not follow data. It cannot tell whether the input is attacker-controlled, and it does not find logic or authorization flaws. Python only. |
 | `sca` | Trivy (`fs`) | Published CVEs in the pinned versions in `requirements*.txt`. | Vulnerabilities nobody has published. Code that was copied in instead of declared. Whether the vulnerable function is reachable. A malicious package with no CVE. |
@@ -491,8 +509,9 @@ nothing to scan is an error, not a pass.
   in `security/tools.toml`.
 - The workflow guard reads workflow text. It holds every job to an
   allowlist (exact gate command, exact setup commands, pinned actions with
-  listed inputs, no `shell`, `defaults`, `continue-on-error` or conditional
-  gate step), but it cannot see what a command does at run time. Its real
+  listed inputs, exact token scopes, the image job's smoke test, no `shell`,
+  `defaults`, `continue-on-error` or conditional gate step), but it cannot see
+  what a command does at run time. Its real
   backstop is code-owner review of `.github/`, and of `gate/`, where the
   allowlist itself lives.
 - The CODEOWNERS check understands a deliberately small subset: literal path

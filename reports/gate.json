@@ -71,12 +71,12 @@
       "status": "PASS",
       "detail": "no finding fails the build",
       "inputs": [
-        "33 Python files",
+        "35 Python files",
         "rule(s) B101 skipped by policy"
       ],
       "counts": {
         "gating": 0,
-        "reported_only": 12,
+        "reported_only": 14,
         "excepted": 0,
         "path_excluded": 4
       },
@@ -158,7 +158,7 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "tests/test_bypasses.py",
-          "line": 208,
+          "line": 211,
           "disposition": "below-threshold"
         },
         {
@@ -169,6 +169,26 @@
           "confidence": "MEDIUM",
           "path": "tests/test_parsers.py",
           "line": 26,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B404",
+          "title": "Consider possible security implications associated with the subprocess module.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "tests/test_root_isolation.py",
+          "line": 18,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B603",
+          "title": "subprocess call - check for execution of untrusted input.",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "path": "tests/test_root_isolation.py",
+          "line": 48,
           "disposition": "below-threshold"
         },
         {

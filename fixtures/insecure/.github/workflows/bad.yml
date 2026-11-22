@@ -42,4 +42,4 @@ jobs:
       - run: set +e; ./scan.sh; echo done
       # The gate step itself, skipped. A skipped step reports success.
       - if: ${{ false }}
-        run: python -m pytest -q
+        run: python -P -m pytest -q -c tests/pytest.ini tests

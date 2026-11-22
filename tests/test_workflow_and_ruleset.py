@@ -463,7 +463,7 @@ def test_two_jobs_producing_the_same_check_name_is_an_error(tmp_path):
 # --- workflow allowlist (round-3 review) ------------------------------------------
 
 WORKFLOW_TEXT = WORKFLOW.read_text(encoding="utf-8")
-GATE_STEP = '        run: python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary\n'
+GATE_STEP = '        run: python -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary\n'
 
 
 def contract(text):
@@ -479,12 +479,12 @@ def test_real_workflow_matches_the_allowlist():
     [
         # reviewer case 1: `||` at the end of a line, `true` on the next
         (
-            '        run: |\n          python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary ||\n          true\n',
+            '        run: |\n          python -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary ||\n          true\n',
             "workflow-step-not-allowed",
         ),
         # reviewer case 2: errors switched off, a harmless command last
         (
-            '        run: set +e; python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary; echo done\n',
+            '        run: set +e; python -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary; echo done\n',
             "workflow-step-not-allowed",
         ),
         # reviewer case 3: the gate step skipped
@@ -506,8 +506,8 @@ def test_weakened_gate_step_is_a_finding(replacement, rule):
 @pytest.mark.parametrize(
     "old, new, rule",
     [
-        ("      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.11\"\n      - name: Install Python dependencies (hash-checked)\n        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt\n      - name: Install the pinned scanner (SHA-256 verified)\n        if: matrix.tool != ''",
-         "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.11\"\n      - name: Install Python dependencies (hash-checked)\n        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt\n      - name: Install the pinned scanner (SHA-256 verified)\n        if: false",
+        ("      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.11\"\n      - name: Install Python dependencies (hash-checked)\n        run: python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt\n      - name: Install the pinned scanner (SHA-256 verified)\n        if: matrix.tool != ''",
+         "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.11\"\n      - name: Install Python dependencies (hash-checked)\n        run: python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt\n      - name: Install the pinned scanner (SHA-256 verified)\n        if: false",
          "workflow-conditional-step"),
         ("          persist-credentials: false\n          fetch-depth: 0", "          persist-credentials: false\n          fetch-depth: 0\n          ref: some-other-branch", "workflow-input-not-allowed"),
         ("    runs-on: ubuntu-latest\n    timeout-minutes: 15", "    runs-on: ubuntu-latest\n    continue-on-error: true\n    timeout-minutes: 15", "workflow-key-not-allowed"),
@@ -568,3 +568,38 @@ def test_invalid_json_ruleset_is_a_finding(tmp_path):
     (folder / "main.json").write_text("{", encoding="utf-8")
     _, findings = find_ruleset_problems(tmp_path)
     assert "ruleset-invalid" in rule_ids(findings)
+
+
+def test_missing_ruleset_files_are_findings_and_codeowners_is_still_checked(tmp_path):
+    """Deleting .github/rulesets used to silence the ruleset and CODEOWNERS checks (sprint review, 2026-11-21)."""
+    folder = tmp_path / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    shutil.copy(WORKFLOW, folder / "security-gate.yml")
+    _, findings = find_ruleset_problems(tmp_path)
+    ids = set(rule_ids(findings))
+    assert {"ruleset-missing-file", "ruleset-no-code-owner-review", "codeowners-missing"} <= ids
+
+
+SMOKE_TEST = re.compile(r"      - name: Check the container runs as a non-root user and answers /healthz\n.*?(?=      - name: )", re.S)
+
+
+def test_the_image_job_must_keep_its_smoke_test():
+    assert SMOKE_TEST.search(WORKFLOW_TEXT)
+    assert "workflow-required-step-missing" in contract(SMOKE_TEST.sub("", WORKFLOW_TEXT, count=1))
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        ("permissions:\n  contents: read\n\nconcurrency", "permissions:\n  contents: write\n\nconcurrency"),
+        (
+            "      security-events: write # upload SARIF to code scanning\n",
+            "      security-events: write # upload SARIF to code scanning\n      pull-requests: write\n",
+        ),
+        ("  tests:\n    name: tests\n", "  tests:\n    name: tests\n    permissions:\n      contents: write\n"),
+    ],
+    ids=["top-level-write", "gate-job-extra-scope", "tests-job-write"],
+)
+def test_token_permissions_are_held_to_the_allowlist(old, new):
+    assert old in WORKFLOW_TEXT, old[:60]
+    assert "workflow-permissions-not-allowed" in contract(WORKFLOW_TEXT.replace(old, new, 1))

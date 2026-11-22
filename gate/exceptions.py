@@ -44,6 +44,11 @@ SUPPRESSION_FILES = {
 ACTIONLINT_CONFIGS = ("actionlint.yaml", "actionlint.yml")
 
 ALLOWED_KEYS = {"stage", "id", "path", "reason", "owner", "expires"}
+# The policy and workflow stages police this register, the scanner ignore
+# files and the workflow itself. An exception for one of their findings would
+# let the register switch off its own checks, so only scanner findings can be
+# accepted.
+NOT_EXCEPTABLE = ("policy", "workflow")
 
 
 @dataclass(frozen=True)
@@ -95,6 +100,10 @@ def parse_exceptions(data: dict, policy: Policy, today: dt.date) -> tuple[list[E
                 found.append(_problem("exception-missing-field", f"{name}: '{key}' is required", number))
         if isinstance(entry.get("stage"), str) and entry["stage"] not in STAGES:
             found.append(_problem("exception-unknown-stage", f"{name}: stage must be one of {', '.join(STAGES)}", number))
+        elif entry.get("stage") in NOT_EXCEPTABLE:
+            found.append(
+                _problem("exception-stage-not-allowed", f"{name}: {entry['stage']} findings cannot be excepted; fix them", number)
+            )
         if "path" in entry and (not isinstance(entry["path"], str) or not entry["path"].strip()):
             found.append(_problem("exception-missing-field", f"{name}: 'path' must be a file path when present", number))
         reason = entry.get("reason")

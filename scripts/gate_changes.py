@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
+sys.path.append(str(REPO_ROOT))  # last, so a root-level file cannot replace a module
 
 from gate.ruleset import is_gate_file  # noqa: E402
 from gate.tools import find_git, scanner_env  # noqa: E402

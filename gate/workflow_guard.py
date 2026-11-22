@@ -41,10 +41,10 @@ ALLOWED_STEP_KEYS = {"name", "uses", "with", "run", "env", "if", "id"}
 
 # job id -> the one step that decides whether the job passes.
 GATE_STEPS = {
-    "gate": 'python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary',
-    "image": 'python -m gate run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary',
-    "negative-control": 'python -m gate control --image "$IMAGE" --require-all --github-summary',
-    "tests": "python -m pytest -q",
+    "gate": 'python -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary',
+    "image": 'python -P scripts/run_gate.py run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary',
+    "negative-control": 'python -P scripts/run_gate.py control --image "$IMAGE" --require-all --github-summary',
+    "tests": "python -P -m pytest -q -c tests/pytest.ini tests",
 }
 
 NON_ROOT_CHECK = """\
@@ -69,17 +69,30 @@ test "$ok" = "1\""""
 # does not rely on that: conditions are exact.
 ANY_CONDITION = object()
 ALLOWED_RUN = {
-    "python -m pip install --require-hashes --no-deps -r requirements-dev.txt": None,
+    "python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt": None,
     'python scripts/install_scanners.py "$TOOL"': "matrix.tool != ''",
     "python scripts/install_scanners.py trivy": None,
     "python scripts/install_scanners.py": None,
     'docker build --pull --tag "$IMAGE" .': None,
     'docker build --pull --tag "$IMAGE" fixtures/insecure': None,
     NON_ROOT_CHECK: None,
-    'python -m gate sbom --image "$IMAGE" --output out/sbom.cdx.json': None,
+    'python -P scripts/run_gate.py sbom --image "$IMAGE" --output out/sbom.cdx.json': None,
     # Informational: writes a job-summary line, decides nothing.
     'python scripts/gate_changes.py --base "origin/$BASE_REF" --github-summary': ANY_CONDITION,
 }
+
+# Steps a job must keep, besides its gate step: each exactly once. Without this
+# the image job could drop its non-root and health check and still match.
+REQUIRED_RUN = {
+    "image": (NON_ROOT_CHECK, 'python -P scripts/run_gate.py sbom --image "$IMAGE" --output out/sbom.cdx.json'),
+}
+
+# Token scopes. The top level is read-only; only the jobs that upload SARIF
+# add security-events write. Any other job may restate contents: read or say
+# nothing, and inherits the top level.
+TOP_PERMISSIONS = {"contents": "read"}
+SARIF_PERMISSIONS = {"contents": "read", "security-events": "write"}
+JOB_PERMISSIONS = {"gate": SARIF_PERMISSIONS, "image": SARIF_PERMISSIONS}
 
 # action -> (commit, allowed inputs, may be conditional)
 ALLOWED_ACTIONS = {
@@ -132,6 +145,8 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
         add("workflow-trigger-not-allowed", f"trigger '{trigger}' is not allowed")
     if isinstance(triggers, dict) and triggers.get("pull_request"):
         add("workflow-trigger-not-allowed", "pull_request has filters: some pull requests would not run the gate")
+    if data.get("permissions") != TOP_PERMISSIONS:
+        add("workflow-permissions-not-allowed", f"top-level permissions must be exactly {TOP_PERMISSIONS}")
 
     jobs = data.get("jobs")
     if not isinstance(jobs, dict):
@@ -149,9 +164,15 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
             add("workflow-key-not-allowed", f"job '{job_id}' has '{key}', which can let it pass without the gate", line)
         if job.get("runs-on") != "ubuntu-latest":
             add("workflow-key-not-allowed", f"job '{job_id}' runs-on must be ubuntu-latest", line)
+        allowed_permissions = JOB_PERMISSIONS.get(job_id)
+        if "permissions" in job and job["permissions"] not in (allowed_permissions, TOP_PERMISSIONS):
+            add("workflow-permissions-not-allowed", f"job '{job_id}' permissions must be {allowed_permissions or TOP_PERMISSIONS}", line)
+        if job_id in JOB_PERMISSIONS and job.get("permissions") != allowed_permissions:
+            add("workflow-permissions-not-allowed", f"job '{job_id}' must state exactly {allowed_permissions}", line)
         _check_env(job.get("env"), f"job '{job_id}'", add, line)
         _check_strategy(job_id, job.get("strategy"), add, line)
         gate_steps = 0
+        runs: list[str] = []
         for number, step in enumerate(job.get("steps") or [], start=1):
             where = f"job '{job_id}' step {number}"
             if not isinstance(step, dict):
@@ -164,6 +185,7 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
                 _check_action(where, step, add, line)
                 continue
             run = normalize_run(step.get("run", ""))
+            runs.append(run)
             if run == GATE_STEPS[job_id]:
                 gate_steps += 1
                 if "if" in step:
@@ -180,6 +202,10 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
                 add("workflow-conditional-step", f"{where} has an if: that is not allowed for this step: {step['if']}", line)
         if gate_steps != 1:
             add("workflow-no-gate-step", f"job '{job_id}' must run `{GATE_STEPS[job_id]}` exactly once; found {gate_steps}", line)
+        for required in REQUIRED_RUN.get(job_id, ()):
+            if runs.count(normalize_run(required)) != 1:
+                first = required.splitlines()[0]
+                add("workflow-required-step-missing", f"job '{job_id}' must run `{first[:60]}` exactly once", line)
     return findings
 
 

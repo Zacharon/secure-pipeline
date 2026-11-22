@@ -180,12 +180,12 @@
       "stage": "workflow",
       "tool": "actionlint 1.7.12 + pin check",
       "status": "FAIL",
-      "detail": "14 finding(s) fail the build",
+      "detail": "15 finding(s) fail the build",
       "inputs": [
         ".github/workflows/bad.yml"
       ],
       "counts": {
-        "gating": 14,
+        "gating": 15,
         "reported_only": 0,
         "excepted": 0,
         "path_excluded": 0
@@ -195,6 +195,15 @@
           "stage": "workflow",
           "rule_id": "no-top-level-permissions",
           "title": "no top-level permissions block: jobs get the repository default token scope",
+          "severity": "N/A",
+          "path": ".github/workflows/bad.yml",
+          "line": 1,
+          "disposition": "gating"
+        },
+        {
+          "stage": "workflow",
+          "rule_id": "workflow-permissions-not-allowed",
+          "title": "top-level permissions must be exactly {'contents': 'read'}",
           "severity": "N/A",
           "path": ".github/workflows/bad.yml",
           "line": 1,

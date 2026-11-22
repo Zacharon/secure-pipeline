@@ -199,7 +199,10 @@ def test_actionlint_config_in_the_tree_does_not_silence_errors(tmp_path, scanner
     )
     status, rules, _ = stage(tmp_path, "workflow")
     assert status == "FAIL" and "actionlint-expression" in rules
-    assert stage(tmp_path, "policy")[1] == {"suppression-file"}
+    # This tree has a workflow and no rulesets or CODEOWNERS, so since the
+    # sprint review (2026-11-21) those three are policy findings too.
+    missing = {"ruleset-missing-file", "ruleset-no-code-owner-review", "codeowners-missing"}
+    assert stage(tmp_path, "policy")[1] == {"suppression-file"} | missing
 
 
 def test_policy_names_no_scanner_config_as_allowed():

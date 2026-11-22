@@ -1,7 +1,9 @@
 # Security gate. One job per control, so a red check names the control that failed.
 #
-# Every job runs the same command a developer runs locally (`python -m gate ...`),
-# and that command reads the same policy file (security/policy.toml).
+# Every job runs the gate a developer runs locally (`python -m gate ...`), through
+# scripts/run_gate.py with `python -P`, so a file a pull request adds at the
+# repository root cannot be imported in place of one of the gate's modules. It
+# reads the same policy file (security/policy.toml).
 #
 # Supply-chain choices, explained in DIRECTION.md:
 #   * every action is pinned to a full commit SHA; the tag is only a comment
@@ -65,12 +67,12 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Python dependencies (hash-checked)
-        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+        run: python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
       - name: Install the pinned scanner (SHA-256 verified)
         if: matrix.tool != ''
         run: python scripts/install_scanners.py "$TOOL"
       - name: Run the gate
-        run: python -m gate run --stage "$STAGE" --sarif-dir out/sarif --github-summary
+        run: python -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary
       # This pull request is judged by the gate code on its own branch. Say so
       # in the job summary when it edits that code (paths from CODEOWNERS).
       - name: Note changes to the gate itself
@@ -114,7 +116,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Python dependencies (hash-checked)
-        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+        run: python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
       - name: Install the pinned scanner (SHA-256 verified)
         run: python scripts/install_scanners.py trivy
       - name: Build the image
@@ -137,9 +139,9 @@ jobs:
           docker stop demo
           test "$ok" = "1"
       - name: Write the SBOM (CycloneDX)
-        run: python -m gate sbom --image "$IMAGE" --output out/sbom.cdx.json
+        run: python -P scripts/run_gate.py sbom --image "$IMAGE" --output out/sbom.cdx.json
       - name: Run the gate on the image
-        run: python -m gate run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary
+        run: python -P scripts/run_gate.py run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary
       - name: Keep the SBOM and the SARIF report as artifacts
         if: always() && hashFiles('out/**') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -172,13 +174,13 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Python dependencies (hash-checked)
-        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+        run: python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
       - name: Install the pinned scanners (SHA-256 verified)
         run: python scripts/install_scanners.py
       - name: Build the insecure fixture image
         run: docker build --pull --tag "$IMAGE" fixtures/insecure
       - name: Require every stage to reject the insecure fixture
-        run: python -m gate control --image "$IMAGE" --require-all --github-summary
+        run: python -P scripts/run_gate.py control --image "$IMAGE" --require-all --github-summary
 
   tests:
     name: tests
@@ -194,8 +196,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Python dependencies (hash-checked)
-        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+        run: python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
       - name: Install the pinned scanners (SHA-256 verified)
         run: python scripts/install_scanners.py
       - name: Run the tests
-        run: python -m pytest -q
+        run: python -P -m pytest -q -c tests/pytest.ini tests

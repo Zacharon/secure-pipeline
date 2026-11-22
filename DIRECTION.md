@@ -519,6 +519,61 @@ fail (a policy without HIGH is refused, a scanner that returns nothing turns
 the control to MISSED, three different schema violations are rejected, a
 tampered download is refused).
 
+### Found by an independent review in the 2026-11-20 review pass
+
+A review pass over all six portfolio repositories included a review of this
+one by another AI vendor. Each finding below was reproduced here before it
+was fixed, and each fix has a test that fails with the fix removed.
+
+1. **A file at the repository root could run inside the gate** (major). CI
+   ran `python -m gate`, which puts the working directory first on Python's
+   import path, and CODEOWNERS owns the gate's directories, not the root.
+   Reproduced in a throwaway copy: a root-level `yaml.py` ran in place of
+   PyYAML and `run --stage policy` exited 0. The same held for `python -m pip`
+   and for `python -m pytest` (a root `conftest.py` or `pytest.ini`), and
+   `tests/conftest.py` and `scripts/gate_changes.py` put the root first on the
+   path themselves. Fix: every CI step starts Python with `-P` or runs a
+   script under `scripts/`; the gate runs through `scripts/run_gate.py`, which
+   refuses to start without `-P` and adds the root at the end of the path;
+   pytest runs with `-c tests/pytest.ini tests`; the two path inserts now
+   append. Tests: `tests/test_root_isolation.py`, which plants the files in a
+   copy of the repository, with a negative control for each plain command.
+   The first version of the pytest test passed even with `-c` removed,
+   because it named a path under `tests/` and pytest then found
+   `tests/pytest.ini` by itself. It now runs the CI command exactly.
+2. **An exception could switch off the checks that police exceptions**
+   (major). The register accepted `policy` and `workflow` entries, so a valid
+   entry could suppress a finding about an invalid entry, a scanner ignore
+   file, or a non-blocking workflow step. Those two stages now refuse
+   exceptions (`exception-stage-not-allowed`). Test:
+   `test_policy_and_workflow_findings_cannot_be_excepted`.
+3. **Deleting `.github/rulesets/` silenced the ruleset and CODEOWNERS
+   checks** (minor). `find_ruleset_problems` returned before both. A tree with
+   CI workflows now gets both findings and the CODEOWNERS check; a tree with no
+   workflows still has nothing to require. Requiring rulesets everywhere was
+   tried first and broke ten existing tests that gate an empty temporary tree;
+   one test that asserts the exact policy findings of a tree with a workflow and
+   no rulesets now lists the three new ones. Test:
+   `test_missing_ruleset_files_are_findings_and_codeowners_is_still_checked`.
+4. **The allowlist did not require the image smoke test or check token
+   scopes** (minor). Removing the non-root and health check, or widening a
+   job's permissions, still matched. The image job must now keep its smoke
+   test and SBOM steps (`workflow-required-step-missing`), and permissions
+   are held to read-only at the top level and `security-events: write` on the
+   two SARIF jobs only (`workflow-permissions-not-allowed`). Tests:
+   `test_the_image_job_must_keep_its_smoke_test`,
+   `test_token_permissions_are_held_to_the_allowlist`. The README's scanner
+   table had listed job permissions and `set +e` under "does not find"; it now
+   says what the allowlist catches.
+
+The negative control's workflow fixture had its skipped gate step written as
+the old pytest command; it now carries the new one, so the control still
+requires `workflow-conditional-step`. Suite: 276 passed, in the local form
+and in the CI form (`python -P -m pytest -q -c tests/pytest.ini tests`).
+
+None of this has run on GitHub. `-P` needs Python 3.11, which every job sets
+up.
+
 ## 5. Verification
 
 Set up once: create a virtual environment, `pip install --require-hashes -r
@@ -558,6 +613,9 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | Ruleset and code scanning plan limits | The two linked GitHub Docs pages |
 | README tables are in sync with the committed reports | `python scripts/readme_tables.py --check` |
 | Exit codes 0, 1, 2 | `python -m pytest tests/test_cli_and_installer.py -q` |
+| Nothing at the repository root runs in a CI job; the plain commands would run it | `python -m pytest tests/test_root_isolation.py -q` |
+| Policy and workflow findings cannot be excepted | `python -m pytest tests/test_exceptions.py -q -k cannot_be_excepted` |
+| Missing ruleset files are findings; the allowlist requires the image smoke test and exact token scopes | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "missing_ruleset or smoke_test or token_permissions"` |
 | Whole suite | `python -m pytest -q` |
 
 Not verifiable from this repository yet, and stated as such in the README:

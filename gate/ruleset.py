@@ -392,13 +392,18 @@ def find_ruleset_problems(target: Path) -> tuple[list[str], list[Finding]]:
     """Return (ruleset files read, findings) for the rulesets under .github/rulesets."""
     folder = target / RULESET_DIR
     files = sorted(folder.glob("*.json")) if folder.is_dir() else []
-    if not files:
-        return [], []
     relatives = [path.relative_to(target).as_posix() for path in files]
-    try:
-        check_names = workflow_check_names(target)
-    except RulesetError as error:
-        return relatives, [_finding("ruleset-unverifiable", str(error), relatives[0])]
+    # A tree with CI workflows must carry its rulesets: deleting the folder must
+    # not silence the missing-file and CODEOWNERS findings below (sprint review,
+    # 2026-11-21). A tree with no workflows has no checks to require.
+    if not files and not (target / WORKFLOW_DIR).is_dir():
+        return [], []
+    check_names: dict[str, str] = {}
+    if files:
+        try:
+            check_names = workflow_check_names(target)
+        except RulesetError as error:
+            return relatives, [_finding("ruleset-unverifiable", str(error), relatives[0])]
     findings: list[Finding] = []
     for path, relative in zip(files, relatives):
         if relative not in (MAIN_RULESET, CODE_OWNER_RULESET):
