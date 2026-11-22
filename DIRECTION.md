@@ -602,6 +602,12 @@ the isolation tests asserted only how their planted files behaved, so going
 back to copying the whole checkout would not have failed them;
 `test_the_test_tree_holds_no_file_from_the_checkout_root` now does.
 
+A third review noted that the shared discovery was tested only through the
+missing-ruleset rule. In the follow-up round (2026-11-22)
+`test_the_workflow_scanner_lints_only_real_workflow_files` stubs actionlint and
+requires it to receive only the real workflow file; it fails with the scanner's
+old discovery put back.
+
 ## 5. Verification
 
 Set up once: create a virtual environment, `pip install --require-hashes -r

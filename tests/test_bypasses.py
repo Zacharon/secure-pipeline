@@ -423,3 +423,29 @@ def test_planted_checks_bundle_in_a_cache_has_no_effect(tmp_path, monkeypatch, s
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
     row = run_control(FIXTURE, ("iac",))["stages"][0]
     assert row["control"] == "CAUGHT" and "DS-0002" in row["flagged"]
+
+
+def test_the_workflow_scanner_lints_only_real_workflow_files(tmp_path, monkeypatch, policy):
+    """actionlint gets regular .yml and .yaml files only, the same set the ruleset rule uses.
+
+    Sprint report R4: the shared discovery was tested only through the
+    missing-ruleset rule, so the scanner could drift back to its own glob
+    unnoticed. A folder named old.yml would then reach actionlint.
+    """
+    folder = tmp_path / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    shutil.copy(REPO_ROOT / ".github" / "workflows" / "security-gate.yml", folder / "security-gate.yml")
+    (folder / "notes.yhtml").write_text("not: yaml\n", encoding="utf-8")
+    (folder / "old.yml").mkdir()
+    commands = []
+
+    def run(command, cwd=None, **kwargs):
+        commands.append(list(command))
+        return completed(0, "[]")
+
+    monkeypatch.setattr(scanners, "require_tool", lambda name, untrusted=None: (name, "0.0.0"))
+    monkeypatch.setattr(scanners, "run", run)
+    output = scanners.scan_workflow(tmp_path, policy)
+    assert output.inputs == [".github/workflows/security-gate.yml"]
+    assert len(commands) == 1
+    assert [arg for arg in commands[0] if arg.startswith(".github/")] == [".github/workflows/security-gate.yml"]
