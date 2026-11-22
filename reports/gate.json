@@ -178,7 +178,7 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "tests/test_root_isolation.py",
-          "line": 18,
+          "line": 23,
           "disposition": "below-threshold"
         },
         {
@@ -188,7 +188,7 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "tests/test_root_isolation.py",
-          "line": 48,
+          "line": 74,
           "disposition": "below-threshold"
         },
         {

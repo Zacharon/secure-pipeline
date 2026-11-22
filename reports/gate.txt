@@ -33,8 +33,8 @@ Findings: reported only (below threshold): 14
   [sast] B603  LOW/HIGH confidence  tests/test_bypasses.py:35  subprocess call - check for execution of untrusted input.
   [sast] B603  LOW/HIGH confidence  tests/test_bypasses.py:211  subprocess call - check for execution of untrusted input.
   [sast] B105  LOW/MEDIUM confidence  tests/test_parsers.py:26  Possible hardcoded password: 'REDACTED'
-  [sast] B404  LOW/HIGH confidence  tests/test_root_isolation.py:18  Consider possible security implications associated with the subprocess module.
-  [sast] B603  LOW/HIGH confidence  tests/test_root_isolation.py:48  subprocess call - check for execution of untrusted input.
+  [sast] B404  LOW/HIGH confidence  tests/test_root_isolation.py:23  Consider possible security implications associated with the subprocess module.
+  [sast] B603  LOW/HIGH confidence  tests/test_root_isolation.py:74  subprocess call - check for execution of untrusted input.
   [sast] B404  LOW/HIGH confidence  tests/test_workflow_and_ruleset.py:9  Consider possible security implications associated with the subprocess module.
   [sast] B603  LOW/HIGH confidence  tests/test_workflow_and_ruleset.py:400  subprocess call - check for execution of untrusted input.
   [sast] B603  LOW/HIGH confidence  tests/test_workflow_and_ruleset.py:408  subprocess call - check for execution of untrusted input.

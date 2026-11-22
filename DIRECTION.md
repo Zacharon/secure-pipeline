@@ -574,6 +574,25 @@ and in the CI form (`python -P -m pytest -q -c tests/pytest.ini tests`).
 None of this has run on GitHub. `-P` needs Python 3.11, which every job sets
 up.
 
+A review of these repairs by the same vendor found three faults in them,
+each fixed:
+
+- `tests/test_root_isolation.py` copied the whole checkout and then, in its
+  negative controls, ran the plain `python -m` commands in that copy. In CI
+  the checkout is the pull request under test, so those controls would have
+  run the pull request's root files inside the tests job: the hole the file
+  exists to close. The tests now build small trees from code-owned paths only
+  (`gate/`, `scripts/run_gate.py`, three files from `tests/`, `security/`)
+  and plant the root files themselves.
+- The pytest test could not notice the `-c tests/pytest.ini` pin being
+  dropped, because the command also names `tests` and pytest then finds that
+  file by itself. The tests now read every command from the workflow, and
+  `test_the_ci_test_command_pins_its_config` asserts the pin.
+- The missing-ruleset rule treated any `.github/workflows/` folder as a
+  workflow. It now uses the same discovery as the rest of the gate
+  (`workflow_files`). Test:
+  `test_a_workflows_folder_with_no_workflow_file_requires_no_rulesets`.
+
 ## 5. Verification
 
 Set up once: create a virtual environment, `pip install --require-hashes -r

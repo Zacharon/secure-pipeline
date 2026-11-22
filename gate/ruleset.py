@@ -107,11 +107,16 @@ def job_check_names(job_id: str, job: dict) -> list[str]:
     return names
 
 
+def workflow_files(target: Path) -> list[Path]:
+    """The workflow files GitHub would run: YAML files directly under .github/workflows."""
+    folder = target / WORKFLOW_DIR
+    return sorted(folder.glob("*.y*ml")) if folder.is_dir() else []
+
+
 def workflow_check_names(target: Path) -> dict[str, str]:
     """Map every check name produced under .github/workflows to the file that defines it."""
     names: dict[str, str] = {}
-    folder = target / WORKFLOW_DIR
-    for path in sorted(folder.glob("*.y*ml")) if folder.is_dir() else []:
+    for path in workflow_files(target):
         relative = path.relative_to(target).as_posix()
         try:
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -396,7 +401,7 @@ def find_ruleset_problems(target: Path) -> tuple[list[str], list[Finding]]:
     # A tree with CI workflows must carry its rulesets: deleting the folder must
     # not silence the missing-file and CODEOWNERS findings below (sprint review,
     # 2026-11-21). A tree with no workflows has no checks to require.
-    if not files and not (target / WORKFLOW_DIR).is_dir():
+    if not files and not workflow_files(target):
         return [], []
     check_names: dict[str, str] = {}
     if files:

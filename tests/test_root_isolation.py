@@ -8,6 +8,11 @@ pytest.ini would change the tests job the same way. The CI commands start
 Python with -P, run the gate through scripts/run_gate.py, which adds the root
 at the end of the import path, and run pytest with its configuration pinned to
 tests/pytest.ini.
+
+These tests build small trees from code-owned paths only (gate/, scripts/,
+tests/) and plant the root files themselves. They never copy the checkout's own
+root: in CI that root belongs to the pull request under test, and the negative
+controls below deliberately run commands that would import from it.
 """
 
 from __future__ import annotations
@@ -21,26 +26,47 @@ import sys
 import yaml
 from conftest import REPO_ROOT
 
-from gate.workflow_guard import GATE_STEPS
-
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security-gate.yml"
 MARKER = "PLANTED_MODULE_RAN"
 PLANT = f'import pathlib\npathlib.Path("{MARKER}").write_text("yes")\n'
-SKIP = shutil.ignore_patterns(".venv", ".git", ".tools", "out", ".pytest_cache", "__pycache__")
+SKIP = shutil.ignore_patterns("__pycache__")
+TEST_FILES = ("conftest.py", "pytest.ini", "test_policy.py")
+
+
+def workflow():
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
 
 
 def ci_python_commands():
-    data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    for job in data["jobs"].values():
+    for job in workflow()["jobs"].values():
         for step in job["steps"]:
             for line in str(step.get("run", "")).splitlines():
                 if line.strip().startswith("python"):
                     yield line.strip()
 
 
-def copy_of_the_repository(tmp_path):
+def ci_command(job_id, starts_with):
+    """The one run line of a job that starts with the given words, as the workflow has it."""
+    lines = [
+        line.strip()
+        for step in workflow()["jobs"][job_id]["steps"]
+        for line in str(step.get("run", "")).splitlines()
+        if line.strip().startswith(starts_with)
+    ]
+    assert len(lines) == 1, lines
+    return shlex.split(lines[0])
+
+
+def owned_tree(tmp_path):
+    """gate/, scripts/run_gate.py and three test files: code-owned paths only."""
     tree = tmp_path / "repo"
-    shutil.copytree(REPO_ROOT, tree, ignore=SKIP)
+    shutil.copytree(REPO_ROOT / "gate", tree / "gate", ignore=SKIP)
+    (tree / "scripts").mkdir(parents=True)
+    shutil.copy(REPO_ROOT / "scripts" / "run_gate.py", tree / "scripts" / "run_gate.py")
+    (tree / "tests").mkdir()
+    for name in TEST_FILES:
+        shutil.copy(REPO_ROOT / "tests" / name, tree / "tests" / name)
+    shutil.copytree(REPO_ROOT / "security", tree / "security")
     return tree
 
 
@@ -56,30 +82,35 @@ def test_every_ci_python_command_keeps_the_root_off_the_front_of_the_path():
     assert unsafe == []
 
 
+def test_the_ci_test_command_pins_its_config():
+    """With a path under tests/ pytest would find tests/pytest.ini by itself; the -c pin says so explicitly."""
+    command = ci_command("tests", "python -P -m pytest")
+    assert "-c" in command and command[command.index("-c") + 1] == "tests/pytest.ini"
+    assert command[-1] == "tests"
+
+
 def test_the_ci_gate_command_does_not_import_a_root_level_module(tmp_path):
-    tree = copy_of_the_repository(tmp_path)
+    tree = owned_tree(tmp_path)
     (tree / "yaml.py").write_text(PLANT, encoding="utf-8")
-    done = run(tree, "-P", "scripts/run_gate.py", "--help")
+    launcher = ci_command("gate", "python -P scripts/run_gate.py")[:3]
+    assert launcher == ["python", "-P", "scripts/run_gate.py"]
+    done = run(tree, *launcher[1:], "--help")
     assert done.returncode == 0, done.stderr
     assert not (tree / MARKER).exists()
 
 
 def test_negative_control_python_dash_m_gate_does_import_it(tmp_path):
-    tree = copy_of_the_repository(tmp_path)
+    tree = owned_tree(tmp_path)
     (tree / "yaml.py").write_text(PLANT, encoding="utf-8")
     run(tree, "-m", "gate", "--help")
     assert (tree / MARKER).exists()
 
 
 def test_the_ci_test_command_ignores_a_root_conftest_and_config(tmp_path):
-    tree = copy_of_the_repository(tmp_path)
+    tree = owned_tree(tmp_path)
     (tree / "conftest.py").write_text(PLANT, encoding="utf-8")
     (tree / "pytest.ini").write_text("[pytest]\naddopts = --deselect tests/test_policy.py\n", encoding="utf-8")
-    command = shlex.split(GATE_STEPS["tests"])
-    assert command[:2] == ["python", "-P"]
-    # The CI command exactly as written, collecting only. No path is added here:
-    # a path under tests/ would make pytest find tests/pytest.ini by itself and
-    # hide a command that dropped the -c.
+    command = ci_command("tests", "python -P -m pytest")
     done = run(tree, *command[1:], "--collect-only", "-p", "no:cacheprovider")
     assert done.returncode == 0, done.stdout + done.stderr
     assert not (tree / MARKER).exists()
@@ -87,7 +118,7 @@ def test_the_ci_test_command_ignores_a_root_conftest_and_config(tmp_path):
 
 
 def test_negative_control_without_the_pinned_config_pytest_loads_the_root_conftest(tmp_path):
-    tree = copy_of_the_repository(tmp_path)
+    tree = owned_tree(tmp_path)
     (tree / "tests" / "pytest.ini").unlink()
     (tree / "conftest.py").write_text(PLANT, encoding="utf-8")
     run(tree, "-m", "pytest", "-q", "--collect-only", "-p", "no:cacheprovider", "tests/test_policy.py")

@@ -603,3 +603,11 @@ def test_the_image_job_must_keep_its_smoke_test():
 def test_token_permissions_are_held_to_the_allowlist(old, new):
     assert old in WORKFLOW_TEXT, old[:60]
     assert "workflow-permissions-not-allowed" in contract(WORKFLOW_TEXT.replace(old, new, 1))
+
+
+def test_a_workflows_folder_with_no_workflow_file_requires_no_rulesets(tmp_path):
+    """The rule follows workflow files, as workflow discovery does, not the folder (repair review, 2026-11-22)."""
+    folder = tmp_path / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    (folder / "README.md").write_text("Notes, not a workflow.\n", encoding="utf-8")
+    assert find_ruleset_problems(tmp_path) == ([], [])
