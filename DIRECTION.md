@@ -607,6 +607,9 @@ missing-ruleset rule. In the follow-up round (2026-11-22)
 `test_the_workflow_scanner_lints_only_real_workflow_files` stubs actionlint and
 requires it to receive only the real workflow file; it fails with the scanner's
 old discovery put back.
+A review of that test found it filtered the command to `.github/` paths, so an
+extra absolute path passed; it now checks the whole command, and fails when an
+extra input is injected.
 
 ## 5. Verification
 

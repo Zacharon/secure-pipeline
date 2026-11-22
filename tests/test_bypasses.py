@@ -448,4 +448,9 @@ def test_the_workflow_scanner_lints_only_real_workflow_files(tmp_path, monkeypat
     output = scanners.scan_workflow(tmp_path, policy)
     assert output.inputs == [".github/workflows/security-gate.yml"]
     assert len(commands) == 1
-    assert [arg for arg in commands[0] if arg.startswith(".github/")] == [".github/workflows/security-gate.yml"]
+    # The whole command: the tool, its fixed options, then exactly the one workflow file.
+    # Filtering on ".github/" let an extra absolute path through (follow-up review).
+    command = commands[0]
+    assert command[0] == "actionlint" and command[1] == "-config-file"
+    assert command[3:7] == ["-shellcheck=", "-pyflakes=", "-format", "{{json .}}"]
+    assert command[7:] == [".github/workflows/security-gate.yml"]
