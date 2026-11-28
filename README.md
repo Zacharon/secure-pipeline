@@ -383,6 +383,19 @@ notice. Comparing the live rulesets with these files
 (`gh api repos/OWNER/REPO/rulesets`) is listed under next steps; it needs a
 token with admin read access, which a workflow does not have by default.
 
+### Merge-gate evidence
+
+| Evidence | Status | What it establishes |
+| --- | --- | --- |
+| Committed required-check definitions | Recorded above | The check names intended for the default branch. |
+| Saved local gate reports | Historical | The outcomes recorded for those local runs. |
+| Offline reporting checks | Passed with invented summaries | Text and Markdown distinguish evaluated counts, errors, and stages that did not run. The JSON format is preserved. |
+| GitHub workflow execution | Unverified | Run evidence would identify the repository, commit, and individual check conclusions. |
+| Default-branch merge enforcement | Unverified | Enforcement evidence would pair the active rules with an observed merge block for a missing or failing required check. |
+
+The [architecture record](ARCHITECTURE.md#progress) identifies the local
+verification scope and the evidence still pending.
+
 ## Supply chain of the pipeline itself
 
 - **Actions pinned to commit SHAs.** Each SHA was looked up with `gh api`,
