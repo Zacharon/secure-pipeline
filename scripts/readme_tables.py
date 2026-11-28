@@ -22,7 +22,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
+from gate.model import NOT_RUN  # noqa: E402
 from gate.policy import load_policy  # noqa: E402
+from gate.report import evaluated_counts, markdown_table  # noqa: E402
 from gate.ruleset import required_contexts, workflow_check_names  # noqa: E402
 
 README = REPO_ROOT / "README.md"
@@ -33,12 +35,7 @@ FROM_LINE = re.compile(r"^\s*FROM\s+(\S+)", re.IGNORECASE | re.MULTILINE)
 
 
 def _table(headers: list[str], rows: list[list[str]]) -> str:
-    def clean(cell: object) -> str:
-        return str(cell).replace("|", "\\|")
-
-    lines = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
-    lines += ["| " + " | ".join(clean(cell) for cell in row) + " |" for row in rows]
-    return "\n".join(lines)
+    return "\n".join(markdown_table(headers, rows))
 
 
 def _report(name: str) -> dict | None:
@@ -48,6 +45,16 @@ def _report(name: str) -> dict | None:
 
 def _codes(ids: list[str]) -> str:
     return ", ".join(f"`{rule}`" for rule in ids) or "-"
+
+
+def _stage_summary(stage: dict) -> str:
+    status = stage["status"]
+    if status == NOT_RUN:
+        return NOT_RUN_LOCALLY
+    counts = evaluated_counts(stage)
+    if counts is None:
+        return f"{status} (counts unavailable)"
+    return f"{status} ({counts['gating']} failing, {counts['reported_only']} reported only)"
 
 
 def policy_block() -> str:
@@ -90,16 +97,13 @@ def results_block() -> str:
     rows = []
     for stage in gate["stages"]:
         row = controls[stage["stage"]]
-        if stage["status"] == "NOT RUN":
-            clean = NOT_RUN_LOCALLY
-        else:
-            clean = f"{stage['status']} ({stage['counts']['gating']} failing, {stage['counts']['reported_only']} reported only)"
-        if row["control"] == "NOT RUN":
+        clean = _stage_summary(stage)
+        if row["control"] == NOT_RUN:
             bad, flagged = NOT_RUN_LOCALLY, "-"
         else:
             bad, flagged = f"{row['control']} (gate status {row['gate_status']})", _codes(row["flagged"])
         rows.append([f"`{stage['stage']}`", stage["tool"], clean, bad, flagged])
-    ran = [stage for stage in control["stages"] if stage["control"] != "NOT RUN"]
+    ran = [stage for stage in control["stages"] if stage["control"] != NOT_RUN]
     caught = [stage for stage in ran if stage["control"] == "CAUGHT"]
     lines = [
         _table(
@@ -128,7 +132,7 @@ def base_images_block() -> str:
         [
             "`Dockerfile`",
             f"`{from_image('Dockerfile')}`",
-            f"{stage['status']} ({stage['counts']['gating']} failing, {stage['counts']['reported_only']} reported only)",
+            _stage_summary(stage),
         ],
         [
             "`fixtures/insecure/Dockerfile`",

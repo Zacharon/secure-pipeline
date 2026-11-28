@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import json
 
-from gate.engine import public
-from gate.model import BELOW_THRESHOLD, EXCEPTED, GATING, NOT_RUN
+from gate.model import BELOW_THRESHOLD, EXCEPTED, FAIL, GATING, NOT_RUN, PASS, public
 
 DISPOSITION_LABELS = {
     GATING: "fails the build",
@@ -30,7 +29,7 @@ def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
     return lines
 
 
-def _markdown_table(headers: list[str], rows: list[list[str]]) -> list[str]:
+def markdown_table(headers: list[str], rows: list[list[str]]) -> list[str]:
     def clean(cell: object) -> str:
         return str(cell).replace("|", "\\|")
 
@@ -39,14 +38,18 @@ def _markdown_table(headers: list[str], rows: list[list[str]]) -> list[str]:
     return lines
 
 
+def evaluated_counts(stage: dict) -> dict | None:
+    """Expose counts only when the stage finished evaluating findings."""
+    return stage["counts"] if stage["status"] in (PASS, FAIL) else None
+
+
 def _gate_rows(result: dict) -> list[list[str]]:
     rows = []
     for stage in result["stages"]:
-        counts = stage["counts"]
-        ran = stage["status"] != NOT_RUN and stage["tool"] and stage["inputs"]
+        counts = evaluated_counts(stage)
         numbers = (
             [counts["gating"], counts["reported_only"], counts["excepted"], counts["path_excluded"]]
-            if ran
+            if counts is not None and stage["tool"] and stage["inputs"]
             else ["-", "-", "-", "-"]
         )
         rows.append([stage["stage"], stage["status"], stage["tool"], *[str(n) for n in numbers]])
@@ -86,7 +89,7 @@ def gate_text(result: dict) -> str:
     for stage in result["stages"]:
         if stage["inputs"]:
             lines.append(f"[{stage['stage']}] scanned: {', '.join(stage['inputs'])}")
-        if stage["status"] not in ("PASS", "FAIL"):
+        if stage["status"] not in (PASS, FAIL):
             lines.append(f"[{stage['stage']}] {stage['detail']}")
         for label in stage.get("unused_exceptions", []):
             lines.append(f"[{stage['stage']}] unused exception, remove it: {label}")
@@ -114,7 +117,7 @@ def gate_text(result: dict) -> str:
 
 def gate_markdown(result: dict, title: str = "Security gate") -> str:
     lines = [f"### {title}: {result['verdict']}", "", f"Target `{result['target']}`. {_policy_line(result)}", ""]
-    lines += _markdown_table(GATE_HEADERS, _gate_rows(result))
+    lines += markdown_table(GATE_HEADERS, _gate_rows(result))
     failing = [
         _finding_line(stage["stage"], finding)
         for stage in result["stages"]
@@ -123,7 +126,7 @@ def gate_markdown(result: dict, title: str = "Security gate") -> str:
     ]
     if failing:
         lines += ["", "Findings that fail the build:", ""] + [f"- `{line}`" for line in failing]
-    notes = [f"- `{s['stage']}`: {s['detail']}" for s in result["stages"] if s["status"] not in ("PASS", "FAIL")]
+    notes = [f"- `{s['stage']}`: {s['detail']}" for s in result["stages"] if s["status"] not in (PASS, FAIL)]
     if notes:
         lines += ["", *notes]
     return "\n".join(lines) + "\n"
@@ -174,7 +177,7 @@ def control_text(result: dict) -> str:
 
 def control_markdown(result: dict, title: str = "Negative control") -> str:
     lines = [f"### {title}: {result['verdict']}", "", f"Target `{result['target']}`. {_control_summary(result)}.", ""]
-    lines += _markdown_table(CONTROL_HEADERS, _control_rows(result))
+    lines += markdown_table(CONTROL_HEADERS, _control_rows(result))
     notes = [f"- `{s['stage']}`: {s['detail']}" for s in result["stages"] if s["control"] != "CAUGHT"]
     if notes:
         lines += ["", *notes]

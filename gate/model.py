@@ -17,6 +17,11 @@ EXCEPTED = "excepted"  # matched a valid entry in exceptions.toml
 PATH_EXCLUDED = "path-excluded"  # under a scan.path_exclusions path
 
 
+def public(result: dict) -> dict:
+    """Drop the in-memory objects so the result can be written as JSON."""
+    return {key: value for key, value in result.items() if not key.startswith("_")}
+
+
 @dataclass
 class Finding:
     stage: str
