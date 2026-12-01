@@ -1,12 +1,14 @@
 """Reporting contracts for invented summaries, with no scanner execution."""
 
 import json
+import sys
 import unittest
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 from unittest.mock import patch
 
 from gate.model import ERROR, FAIL, NOT_RUN, PASS, StageResult
 from gate.report import gate_markdown, gate_text, to_json
-from scripts import readme_tables
 
 
 def stage_summary(name: str, status: str) -> dict:
@@ -50,6 +52,14 @@ class ReportTests(unittest.TestCase):
         self.assertIn("| unrecognized | UNRECOGNIZED | example-tool | - | - | - | - |", markdown)
 
     def test_readme_results_distinguish_completed_unavailable_and_unrun(self):
+        # Load the repository file even when site-packages provides a scripts package.
+        script = Path(__file__).resolve().parents[1] / "scripts" / "readme_tables.py"
+        spec = spec_from_file_location("readme_tables", script)
+        assert spec is not None and spec.loader is not None
+        readme_tables = module_from_spec(spec)
+        with patch.object(sys, "path", sys.path.copy()):
+            spec.loader.exec_module(readme_tables)
+
         completed = stage_summary("evaluated", FAIL)
         completed["counts"]["gating"] = 2
         gate = gate_summary(completed, stage_summary("aborted", ERROR), stage_summary("unrun", NOT_RUN))
