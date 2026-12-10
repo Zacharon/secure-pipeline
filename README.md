@@ -1,19 +1,45 @@
 # secure-pipeline
 
-A GitHub Actions pipeline designed to block a merge when a security scan finds
-a HIGH or CRITICAL issue, with local evidence that the gate itself fails when
-it should: the same gate is pointed at a deliberately insecure tree and has to
-fail there, stage by stage, before it is allowed to say the real code is clean.
+A GitHub Actions pipeline built to block a merge when a security scan finds a
+HIGH or CRITICAL issue, and to prove that the scanner gate itself still fails
+when it should: the same gate is pointed at a deliberately insecure tree and
+has to fail there, stage by stage, before it is allowed to say the real code is
+clean.
 
-What has been observed is the gate failing and passing on this machine. The
-merge block has not been observed: the workflow has never run on GitHub and
-the branch ruleset that makes its checks required has not been applied.
+The code it guards is a two-route demo service in this repository
+(`app/server.py`). It does not guard the separate `secure-app` project.
 
-> **Status: not yet run on GitHub.** This repository has not been pushed, so
-> the workflow has never executed on a runner. Everything below marked "local"
-> was run on a Windows machine with the pinned scanner versions. Everything
-> that needs a container build is marked NOT RUN LOCALLY. There is no status
-> badge because there is no run to report.
+## Proof
+
+**Has run on GitHub**
+
+- [Run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945),
+  started by hand (`workflow_dispatch`) on 2026-11-22 at commit `500daea`,
+  concluded `success` with 9 jobs: `gate / policy`, `gate / workflow`,
+  `gate / secrets`, `gate / sast`, `gate / sca`, `gate / iac`, `gate / image`,
+  `negative control` and `tests`. The job list and full logs are kept in
+  [`evidence/github-runs/45018359945/`](evidence/github-runs/45018359945/),
+  because GitHub deletes logs after about 90 days.
+- In that run the image was built, ran as uid 10001, answered `/healthz` and
+  passed the image scan; the negative control was caught by 7 of 7 stages; the
+  test job reported 280 passed.
+
+**Has not happened**
+
+- No `push`, `pull_request` or `schedule` event has ever produced a run, so
+  nothing shows the pipeline starting on its own. The cause is not determined:
+  [trigger investigation](docs/github-trigger-investigation.md).
+- No merge has been blocked. The branch rulesets are committed, not applied.
+- The SARIF upload to code scanning was skipped in that run, so only the
+  workflow artifacts are proven.
+
+**Runs locally**
+
+- `python demo.py` (gate and negative control, rewrites [`reports/`](reports/))
+  and `python -m pytest -q`. Local runs were on Windows without Docker, so the
+  image stage is marked NOT RUN LOCALLY there.
+
+There is no status badge: one manual run is not a monitored pipeline.
 
 This code was written by an AI agent (Claude) under the direction of the
 repository owner. [DIRECTION.md](DIRECTION.md) records the brief, every
@@ -251,10 +277,16 @@ blocks many provider-format secrets before the push instead
 ## The image stage, and what could be checked without Docker
 
 Docker is not installed on the machine this was built on, so the image has
-never been built and `gate / image` has never run against it. Trivy can pull
-an image straight from a registry, so the gate was run against the two base
-images named in the `FROM` lines. That is the base image only, not the image
-the Dockerfile builds.
+never been built or scanned there. It has been built and scanned once on a
+GitHub runner, in
+[run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945):
+`gate / image` passed with nothing failing the build
+([log](evidence/github-runs/45018359945/logs/gate-image.txt)). That result is
+for the vulnerability database of 2026-11-22.
+
+Locally, Trivy can pull an image straight from a registry, so the gate was run
+against the two base images named in the `FROM` lines. That is the base image
+only, not the image the Dockerfile builds.
 
 How this table was produced: `python demo.py --base-images`, which runs
 `python -m gate run --stage image --image <FROM image>` for each Dockerfile.
@@ -275,10 +307,9 @@ Packages behind the failing findings in the `Dockerfile` base image: `jaraco.con
 So the image stage does fail on a real image with fixable HIGH findings, and
 the pinned base image on its own would not pass. The `Dockerfile` has
 steps aimed at exactly those findings: `apk upgrade` for the OS packages, and
-removing `pip`, `setuptools` and `wheel` after the install. **Whether the
-built image passes is unknown until the workflow runs on GitHub.** If it does
-not, the first run of `gate / image` will be red, which is the gate doing its
-job.
+removing `pip`, `setuptools` and `wheel` after the install. The built image
+passed the same stage in run 45018359945. A newer advisory can turn it red on
+a later day, which is the gate doing its job.
 
 Other hardening in the `Dockerfile`: base image pinned by tag and digest,
 hash-checked `pip install`, a numeric non-root user, an allowlist-style
@@ -319,8 +350,8 @@ Required status checks (generated from `main.json` and the workflow):
 <!-- END GENERATED: required-checks -->
 
 **The rulesets are committed but NOT applied.** Applying them changes
-repository settings, which is the owner's call. After publishing, from the
-repository root, one request per file:
+repository settings, which is the owner's call. From the repository root, one
+request per file:
 
 ```
 gh api --method POST repos/OWNER/REPO/rulesets --input .github/rulesets/main.json
@@ -406,8 +437,9 @@ token with admin read access, which a workflow does not have by default.
   hashes and installed with `--require-hashes`.
 - **Dependabot** is configured (`.github/dependabot.yml`) to propose updates
   for actions, Python packages and the base image, with a 7-day cooldown
-  before a new release is proposed. Not observed: it starts working once the
-  repository is on GitHub.
+  before a new release is proposed. Dependabot jobs have completed on GitHub
+  (2026-11-25 and 2026-12-01, see the
+  [trigger investigation](docs/github-trigger-investigation.md)).
 
 **When Dependabot bumps an action**, the `workflow` stage fails that pull
 request, because the workflow allowlist (`ALLOWED_ACTIONS` in
@@ -468,10 +500,11 @@ nothing to scan is an error, not a pass.
 
 ## Known limits
 
-- Not yet run on GitHub. The workflow has been linted by actionlint and
-  checked by the tests here, nothing more. Action inputs, the Docker steps,
-  the SARIF upload and the artifact upload are unproven until the first run.
-- The built image has never been scanned (see above).
+- One manual run on GitHub, nothing more. No `push`, `pull_request` or
+  `schedule` run exists ([why is not determined](docs/github-trigger-investigation.md)),
+  so the weekly scan has never happened and the code-scanning upload step has
+  never executed.
+- The built image has been scanned once, on 2026-11-22, in that run.
 - The ruleset is not applied, and has not been accepted by the GitHub API. It
   is validated against GitHub's published schema only.
 - Results depend on the day. Trivy's database changes daily, so a dependency
@@ -503,8 +536,9 @@ nothing to scan is an error, not a pass.
   and may raise Dependabot alerts for it once the repository is public. That
   is expected. Dismiss them as "used in tests".
 - The fixture's hardcoded key is random hex with no provider format, chosen
-  so GitHub push protection has nothing to match. That has not been tested,
-  because nothing has been pushed.
+  so GitHub push protection has nothing to match. The pushes that carried it
+  went through; whether push protection was switched on at the time is not
+  recorded.
 - The scanner binaries are not updated by Dependabot. They are bumped by hand
   in `security/tools.toml`.
 - The workflow guard reads workflow text. It holds every job to an
@@ -520,7 +554,7 @@ nothing to scan is an error, not a pass.
   segment) is a finding and grants no ownership. Within the subset, matching
   is tested against `git check-ignore`. Where git and GitHub's documentation
   disagree (`docs/*` reaching `docs/a/b.md`), the check assumes no ownership.
-  GitHub remains the authority: after publishing,
+  GitHub remains the authority:
   `gh api repos/OWNER/REPO/codeowners/errors` shows what it rejected.
 - The workflow pin check and the check-name expansion are small and
   line-based or shape-based. They cover this repository's files; they are not
@@ -530,10 +564,12 @@ nothing to scan is an error, not a pass.
 
 ## What I would do next
 
-1. Before pushing, confirm push protection is on for the account. Then push,
-   watch the first run, and fix whatever the runner disagrees with.
+1. Get an event trigger to fire: confirm that a push and a pull request start
+   the workflow ([steps](docs/github-trigger-investigation.md)).
 2. Apply the ruleset, then open a pull request that adds a vulnerable pin and
-   link the blocked merge here as the end-to-end proof.
+   link the blocked merge here as the end-to-end proof. It only counts if the
+   required job ran and failed: a required check that never starts also blocks
+   a pull request and proves nothing.
 3. Fetch the live rulesets with `gh api repos/OWNER/REPO/rulesets/ID` and
    compare them with the committed files, by hand at first, then as a scheduled
    job once there is a token to give it.

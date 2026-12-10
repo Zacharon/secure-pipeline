@@ -265,9 +265,9 @@ Each one was a way for the gate to pass without anything being fixed.
     `test_register_with_only_comments_is_valid_and_empty`.
 21. **The README claimed what had not been observed.** Its first sentence
     said the pipeline "blocks a merge", with "the evidence that it really
-    does block", though the workflow has never run and the ruleset is not
-    applied; and it said Dependabot "proposes" updates for a repository not
-    on GitHub. Found by the agent building the SOC 2 mapping repository from
+    does block", though at that time the workflow had never run and the
+    ruleset was not applied; and it said Dependabot "proposes" updates for a
+    repository that was not yet on GitHub. Found by the agent building the SOC 2 mapping repository from
     this README. Reworded to separate what is designed from what was
     observed locally.
 
@@ -571,8 +571,8 @@ the old pytest command; it now carries the new one, so the control still
 requires `workflow-conditional-step`. Suite: 276 passed, in the local form
 and in the CI form (`python -P -m pytest -q -c tests/pytest.ini tests`).
 
-None of this has run on GitHub. `-P` needs Python 3.11, which every job sets
-up.
+At the time of that pass none of this had run on GitHub. Run 45018359945
+(section 5) later ran it. `-P` needs Python 3.11, which every job sets up.
 
 A review of these repairs by the same vendor found three faults in them,
 each fixed:
@@ -655,12 +655,26 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | Missing ruleset files are findings; the allowlist requires the image smoke test and exact token scopes | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "missing_ruleset or smoke_test or token_permissions"` |
 | Whole suite | `python -m pytest -q` |
 
-Not verifiable from this repository yet, and stated as such in the README:
-anything that happens on GitHub (the workflow run, the image build and scan,
-the SBOM, SARIF upload, Dependabot, the ruleset being accepted and enforced,
-code-owner review blocking a gate change, the `gate_changes.py` summary on a
-real pull request, push protection ignoring the fixture key, and whether the
-live ruleset still matches the committed one).
+### What GitHub has run
+
+Checked on 2026-12-10. One run exists:
+[45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945),
+`workflow_dispatch` on 2026-11-22 at commit `500daea`, conclusion `success`,
+with 9 jobs: `gate / policy`, `gate / workflow`, `gate / secrets`,
+`gate / sast`, `gate / sca`, `gate / iac`, `gate / image`, `negative control`
+and `tests`. Record: [`evidence/github-runs/45018359945/`](evidence/github-runs/45018359945/).
+It covers the workflow on a runner, the image build, smoke test and scan, the
+SBOM and SARIF artifacts, and the test suite on Ubuntu. The code-scanning
+upload step was skipped in it.
+
+No `push`, `pull_request` or `schedule` run has ever been created; the cause
+is not determined
+([trigger investigation](docs/github-trigger-investigation.md)).
+
+Not observed on GitHub, and stated as such in the README: the ruleset being
+accepted and enforced, any blocked merge, code-owner review blocking a gate
+change, the `gate_changes.py` summary on a real pull request, code-scanning
+upload, and whether a live ruleset matches the committed one.
 
 ## 6. Out of scope
 
