@@ -38,7 +38,7 @@
       "tool": "actionlint 1.7.12 + pin check",
       "gate_status": "FAIL",
       "control": "CAUGHT",
-      "detail": "gate failed on 15 finding(s), including every required one",
+      "detail": "gate failed on 16 finding(s), including every required one",
       "must_flag": [
         "actionlint-expression",
         "unpinned-action",
@@ -65,6 +65,7 @@
         "workflow-job-not-allowed",
         "workflow-permissions-not-allowed",
         "workflow-step-not-allowed",
+        "workflow-trigger-missing",
         "workflow-trigger-not-allowed"
       ]
     },

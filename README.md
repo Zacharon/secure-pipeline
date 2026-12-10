@@ -219,9 +219,9 @@ Result of the last local run, generated from `reports/gate.json` and
 | Stage | Tool | This repository | `fixtures/insecure` | Finding ids that failed the gate in the fixture |
 |---|---|---|---|---|
 | `policy` | gate (built in) | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `codeowners-missing`, `exception-expired`, `exception-expiry-too-far`, `exception-missing-reason`, `exception-no-expiry`, `inline-ignore`, `ruleset-job-not-required`, `ruleset-missing-rule`, `ruleset-no-code-owner-review`, `ruleset-unknown-check`, `suppression-file` |
-| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `actionlint-if-cond`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action`, `workflow-conditional-step`, `workflow-job-not-allowed`, `workflow-permissions-not-allowed`, `workflow-step-not-allowed`, `workflow-trigger-not-allowed` |
+| `workflow` | actionlint 1.7.12 + pin check | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `actionlint-expression`, `actionlint-if-cond`, `continue-on-error`, `error-swallowed`, `job-level-if`, `no-top-level-permissions`, `pull-request-target`, `unpinned-action`, `workflow-conditional-step`, `workflow-job-not-allowed`, `workflow-permissions-not-allowed`, `workflow-step-not-allowed`, `workflow-trigger-missing`, `workflow-trigger-not-allowed` |
 | `secrets` | gitleaks 8.30.1 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `generic-api-key` |
-| `sast` | bandit 1.9.4 | PASS (0 failing, 14 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
+| `sast` | bandit 1.9.4 | PASS (0 failing, 15 reported only) | CAUGHT (gate status FAIL) | `B301`, `B602` |
 | `sca` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `CVE-2024-49768`, `CVE-2024-49769` |
 | `iac` | trivy 0.76.2 | PASS (0 failing, 0 reported only) | CAUGHT (gate status FAIL) | `DS-0002` |
 | `image` | trivy | NOT RUN LOCALLY | NOT RUN LOCALLY | - |

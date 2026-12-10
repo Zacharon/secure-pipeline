@@ -38,7 +38,8 @@
       "status": "PASS",
       "detail": "no finding fails the build",
       "inputs": [
-        ".github/workflows/security-gate.yml"
+        ".github/workflows/security-gate.yml",
+        ".github/workflows/supply-chain.yml"
       ],
       "counts": {
         "gating": 0,
@@ -71,12 +72,12 @@
       "status": "PASS",
       "detail": "no finding fails the build",
       "inputs": [
-        "35 Python files",
+        "36 Python files",
         "rule(s) B101 skipped by policy"
       ],
       "counts": {
         "gating": 0,
-        "reported_only": 14,
+        "reported_only": 15,
         "excepted": 0,
         "path_excluded": 4
       },
@@ -109,6 +110,16 @@
           "confidence": "HIGH",
           "path": "gate/tools.py",
           "line": 122,
+          "disposition": "below-threshold"
+        },
+        {
+          "stage": "sast",
+          "rule_id": "B105",
+          "title": "Possible hardcoded password: '${{ github.token }}'",
+          "severity": "LOW",
+          "confidence": "MEDIUM",
+          "path": "gate/workflow_guard.py",
+          "line": 182,
           "disposition": "below-threshold"
         },
         {
@@ -188,7 +199,7 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "tests/test_root_isolation.py",
-          "line": 74,
+          "line": 75,
           "disposition": "below-threshold"
         },
         {
@@ -208,7 +219,7 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "tests/test_workflow_and_ruleset.py",
-          "line": 400,
+          "line": 403,
           "disposition": "below-threshold"
         },
         {
@@ -218,7 +229,7 @@
           "severity": "LOW",
           "confidence": "HIGH",
           "path": "tests/test_workflow_and_ruleset.py",
-          "line": 408,
+          "line": 411,
           "disposition": "below-threshold"
         }
       ]
@@ -231,8 +242,7 @@
       "inputs": [
         "fixtures/insecure/requirements.txt (findings excluded by policy)",
         "requirements-dev.txt",
-        "requirements.txt",
-        "vulnerability database not updated (GATE_TRIVY_SKIP_DB_UPDATE=1)"
+        "requirements.txt"
       ],
       "counts": {
         "gating": 0,

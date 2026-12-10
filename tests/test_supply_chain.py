@@ -12,7 +12,7 @@ import pytest
 import yaml
 from conftest import REPO_ROOT
 
-from gate.ruleset import check_ruleset, workflow_check_names
+from gate.ruleset import check_ruleset, runs_on_pull_request, workflow_check_names
 from gate.scanners import check_workflow_jobs, check_workflow_text
 from gate.workflow_guard import PUBLISHED_IMAGE, RELEASE_WORKFLOW, check_workflow_contract
 
@@ -133,6 +133,21 @@ def ruleset_findings(extra: str | None = None) -> list[str]:
     on_pr = workflow_check_names(REPO_ROOT, on_pull_request=True)
     other = workflow_check_names(REPO_ROOT, on_pull_request=False)
     return [finding.rule_id for finding in check_ruleset("main.json", ruleset, on_pr, other)]
+
+
+@pytest.mark.parametrize(
+    "triggers, on_pull_request",
+    [
+        ("pull_request", True),
+        (["push", "pull_request"], True),
+        ({"pull_request_target": None}, True),
+        ({"push": {"branches": ["main"]}, "workflow_dispatch": None}, False),
+        ("push", False),
+        (None, False),
+    ],
+)
+def test_which_workflows_report_on_a_pull_request(triggers, on_pull_request):
+    assert runs_on_pull_request({True: triggers}) is on_pull_request
 
 
 def test_release_jobs_are_not_required_checks():

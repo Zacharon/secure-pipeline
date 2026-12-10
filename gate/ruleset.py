@@ -123,11 +123,14 @@ def workflow_files(target: Path) -> list[Path]:
 
 
 def runs_on_pull_request(workflow: dict) -> bool:
-    """Whether the workflow's `on:` includes pull_request (PyYAML reads the key as True)."""
+    """Whether the workflow's jobs report on pull requests (PyYAML reads `on` as True).
+
+    pull_request_target counts: the gate refuses that trigger elsewhere, but its
+    jobs do appear on pull requests, so they are not "never reported".
+    """
     triggers = workflow.get(True, workflow.get("on"))
-    if isinstance(triggers, str):
-        return triggers == "pull_request"
-    return isinstance(triggers, (dict, list)) and "pull_request" in triggers
+    names = {triggers} if isinstance(triggers, str) else set(triggers) if isinstance(triggers, (dict, list)) else set()
+    return bool(names & {"pull_request", "pull_request_target"})
 
 
 def workflow_check_names(target: Path, on_pull_request: bool | None = None) -> dict[str, str]:

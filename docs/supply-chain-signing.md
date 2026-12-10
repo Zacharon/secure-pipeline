@@ -29,8 +29,11 @@ Read these first, because merging to `main` can start the publish.
    push. So far no push has ever started a run here
    ([trigger investigation](github-trigger-investigation.md)); if that changes,
    the merge publishes.
-3. **To publish only when you choose,** disable the `supply-chain` workflow in
-   the Actions tab before merging, and enable it when ready.
+3. **To publish only when you choose,** put `[skip ci]` in the merge commit
+   subject (the command is in [live-merge-block.md](live-merge-block.md)).
+   GitHub then starts no `push` run for that commit, and you dispatch the
+   workflow yourself when ready. Later merges to `main` publish again unless
+   the workflow is disabled in the Actions tab.
 
 ## First run
 
@@ -46,7 +49,7 @@ The run summary ends with a line `published ghcr.io/zacharon/secure-pipeline@sha
 
 ### Package visibility
 
-A package published for the first time may be private. If the pull below asks
+A package published for the first time may be private. If a command below asks
 for a login, open the package page (repository front page, Packages), then
 Package settings, then Change visibility. GitHub does not let a public package
 be made private again.
