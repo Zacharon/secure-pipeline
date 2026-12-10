@@ -1,0 +1,617 @@
+[
+  {
+    "id": 137195529989,
+    "name": "tests",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:08Z",
+    "completed_at": "2026-11-22T11:39:49Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195529989",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanners (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run the tests",
+        "conclusion": "success"
+      },
+      {
+        "number": 11,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 12,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 13,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530166,
+    "name": "gate / secrets",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:08Z",
+    "completed_at": "2026-11-22T11:39:21Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530166",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run the gate",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Note changes to the gate itself",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 8,
+        "name": "Keep the SARIF report as an artifact",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530180,
+    "name": "gate / policy",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:09Z",
+    "completed_at": "2026-11-22T11:39:23Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530180",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 6,
+        "name": "Run the gate",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Note changes to the gate itself",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 8,
+        "name": "Keep the SARIF report as an artifact",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530211,
+    "name": "gate / iac",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:09Z",
+    "completed_at": "2026-11-22T11:39:30Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530211",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run the gate",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Note changes to the gate itself",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 8,
+        "name": "Keep the SARIF report as an artifact",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530221,
+    "name": "negative control",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:09Z",
+    "completed_at": "2026-11-22T11:39:38Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530221",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanners (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Build the insecure fixture image",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Require every stage to reject the insecure fixture",
+        "conclusion": "success"
+      },
+      {
+        "number": 13,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 14,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 15,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530254,
+    "name": "gate / image",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:09Z",
+    "completed_at": "2026-11-22T11:39:59Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530254",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Build the image",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Check the container runs as a non-root user and answers /healthz",
+        "conclusion": "success"
+      },
+      {
+        "number": 8,
+        "name": "Write the SBOM (CycloneDX)",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Run the gate on the image",
+        "conclusion": "success"
+      },
+      {
+        "number": 10,
+        "name": "Keep the SBOM and the SARIF report as artifacts",
+        "conclusion": "success"
+      },
+      {
+        "number": 11,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 21,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 22,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 23,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530307,
+    "name": "gate / sca",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:08Z",
+    "completed_at": "2026-11-22T11:39:36Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530307",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run the gate",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Note changes to the gate itself",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 8,
+        "name": "Keep the SARIF report as an artifact",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530314,
+    "name": "gate / sast",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:09Z",
+    "completed_at": "2026-11-22T11:39:26Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530314",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 6,
+        "name": "Run the gate",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Note changes to the gate itself",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 8,
+        "name": "Keep the SARIF report as an artifact",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "id": 137195530325,
+    "name": "gate / workflow",
+    "conclusion": "success",
+    "started_at": "2026-11-22T11:39:08Z",
+    "completed_at": "2026-11-22T11:39:19Z",
+    "html_url": "https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945/job/137195530325",
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Install Python dependencies (hash-checked)",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Install the pinned scanner (SHA-256 verified)",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Run the gate",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Note changes to the gate itself",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 8,
+        "name": "Keep the SARIF report as an artifact",
+        "conclusion": "success"
+      },
+      {
+        "number": 9,
+        "name": "Upload SARIF to code scanning (public repository only)",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "conclusion": "success"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  }
+]
