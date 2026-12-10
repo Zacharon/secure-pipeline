@@ -19,6 +19,12 @@ says what the workflow may contain instead, and anything else is a finding:
   conditional
 * environment variables only from ALLOWED_ENV, with the listed values
 
+One other file has its own, stricter contract: RELEASE_WORKFLOW, which
+publishes and signs the image and runs Scorecard. It may run only on push to
+main and workflow_dispatch, and each of its jobs must be exactly the listed
+steps in the listed order, with exactly the listed environment and token
+scopes. Its two extra actions are not allowed anywhere else.
+
 This reads the workflow text, like any linter. It cannot see what a step does
 at run time. Its backstop is code-owner review of `.github/` and `gate/`,
 where this allowlist lives.
@@ -26,6 +32,7 @@ where this allowlist lives.
 
 from __future__ import annotations
 
+import json
 import re
 import textwrap
 
@@ -114,6 +121,95 @@ MATRIX_STAGES = {stage for stage in STAGES if stage != "image"}
 MATRIX_TOOLS = {"", "actionlint", "gitleaks", "trivy"}
 
 
+# --- the release workflow ------------------------------------------------------
+
+RELEASE_WORKFLOW = ".github/workflows/supply-chain.yml"
+PUBLISHED_IMAGE = "ghcr.io/zacharon/secure-pipeline"
+RELEASE_TRIGGERS = {"push": {"branches": ["main"]}, "workflow_dispatch": None}
+RELEASE_JOB_KEYS = {"name", "runs-on", "timeout-minutes", "permissions", "env", "steps"}
+RELEASE_ACTIONS = {
+    **{name: ALLOWED_ACTIONS[name][0] for name in ALLOWED_ACTIONS},
+    "actions/attest-build-provenance": "4d101475d8b20a2381f78447822ac1eab6504dd8",
+    "ossf/scorecard-action": "23f22cd43608bae7a1f1fa2603d7314dee9538a5",
+}
+DIGEST_ENV = {"DIGEST": "${{ steps.push.outputs.digest }}"}
+
+
+def _uses(action: str, inputs: dict) -> dict:
+    """An expected `uses:` step. Input names are spelled as each action spells them."""
+    return {"uses": f"{action}@{RELEASE_ACTIONS[action]}", "with": inputs}
+
+
+def _run(script: str, env: dict | None = None, step_id: str | None = None) -> dict:
+    step: dict = {"run": script}
+    if env:
+        step["env"] = env
+    if step_id:
+        step["id"] = step_id
+    return step
+
+
+PUSH_SCRIPT = """\
+docker push "$IMAGE:$GITHUB_SHA"
+reference="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")"
+digest="${reference##*@}"
+test "${digest#sha256:}" != "$digest"
+echo "published $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+echo "digest=$digest" >> "$GITHUB_OUTPUT\""""
+
+VERIFY_SCRIPT = """\
+identity="$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF"
+issuer="https://token.actions.githubusercontent.com"
+.tools/bin/cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$IMAGE@$DIGEST"
+.tools/bin/cosign verify-attestation --type cyclonedx --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$IMAGE@$DIGEST" > /dev/null"""
+
+RELEASE_JOBS = {
+    "publish": {
+        "permissions": {"contents": "read", "packages": "write", "id-token": "write", "attestations": "write"},
+        "env": {"IMAGE": PUBLISHED_IMAGE},
+        "steps": [
+            _uses("actions/checkout", {"persist-credentials": False}),
+            _uses("actions/setup-python", {"python-version": "3.11"}),
+            _run('test "$GITHUB_REF" = "refs/heads/main"'),
+            _run("python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt"),
+            _run("python scripts/install_scanners.py trivy cosign"),
+            _run('docker build --pull --tag "$IMAGE:$GITHUB_SHA" .'),
+            # The gate comes before the login and the push: what fails it is not published.
+            _run('python -P scripts/run_gate.py run --stage image --image "$IMAGE:$GITHUB_SHA" --github-summary'),
+            _run('python -P scripts/run_gate.py sbom --image "$IMAGE:$GITHUB_SHA" --output out/sbom.cdx.json'),
+            _run(
+                'echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin',
+                env={"REGISTRY_TOKEN": "${{ github.token }}"},
+            ),
+            _run(PUSH_SCRIPT, step_id="push"),
+            _run('.tools/bin/cosign sign --yes "$IMAGE@$DIGEST"', env=DIGEST_ENV),
+            _run('.tools/bin/cosign attest --yes --type cyclonedx --predicate out/sbom.cdx.json "$IMAGE@$DIGEST"', env=DIGEST_ENV),
+            _uses(
+                "actions/attest-build-provenance",
+                {
+                    "subject-name": PUBLISHED_IMAGE,
+                    "subject-digest": "${{ steps.push.outputs.digest }}",
+                    "push-to-registry": True,
+                    "create-storage-record": False,
+                },
+            ),
+            _run(VERIFY_SCRIPT, env=DIGEST_ENV),
+            _uses("actions/upload-artifact", {"name": "published-image-sbom", "path": "out/sbom.cdx.json"}),
+        ],
+    },
+    "scorecard": {
+        "permissions": {"contents": "read", "security-events": "write"},
+        "env": {},
+        "steps": [
+            _uses("actions/checkout", {"persist-credentials": False}),
+            _uses("ossf/scorecard-action", {"results_file": "scorecard.sarif", "results_format": "sarif", "publish_results": False}),
+            _uses("actions/upload-artifact", {"name": "scorecard-sarif", "path": "scorecard.sarif"}),
+            _uses("github/codeql-action/upload-sarif", {"sarif_file": "scorecard.sarif"}),
+        ],
+    },
+}
+
+
 def normalize_run(text: object) -> str:
     """A run block as compared: dedented, trailing spaces and blank edges removed."""
     lines = [line.rstrip() for line in textwrap.dedent(str(text)).splitlines()]
@@ -129,6 +225,7 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
         return []
     lines = text.splitlines()
     findings: list[Finding] = []
+    release = path == RELEASE_WORKFLOW
 
     def add(rule_id: str, title: str, line: int = 1) -> None:
         findings.append(Finding(stage="workflow", rule_id=rule_id, title=title, path=path, line=line))
@@ -141,10 +238,18 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
         add("workflow-key-not-allowed", f"top-level '{key}' is not allowed (it can change how every job runs)")
     triggers = data.get(True, data.get("on"))
     names = set(triggers) if isinstance(triggers, dict) else set(triggers if isinstance(triggers, list) else [triggers])
-    for trigger in sorted(str(t) for t in names - ALLOWED_TRIGGERS):
+    allowed_triggers = set(RELEASE_TRIGGERS) if release else ALLOWED_TRIGGERS
+    for trigger in sorted(str(t) for t in names - allowed_triggers):
         add("workflow-trigger-not-allowed", f"trigger '{trigger}' is not allowed")
-    if isinstance(triggers, dict) and triggers.get("pull_request"):
-        add("workflow-trigger-not-allowed", "pull_request has filters: some pull requests would not run the gate")
+    if release:
+        for trigger, expected in RELEASE_TRIGGERS.items():
+            if trigger in names and (not isinstance(triggers, dict) or triggers.get(trigger) != expected):
+                add("workflow-trigger-not-allowed", f"trigger '{trigger}' must be exactly {expected}")
+    else:
+        if "pull_request" not in names:
+            add("workflow-trigger-missing", "no pull_request trigger: no pull request would run the gate")
+        if isinstance(triggers, dict) and triggers.get("pull_request"):
+            add("workflow-trigger-not-allowed", "pull_request has filters: some pull requests would not run the gate")
     if data.get("permissions") != TOP_PERMISSIONS:
         add("workflow-permissions-not-allowed", f"top-level permissions must be exactly {TOP_PERMISSIONS}")
 
@@ -154,6 +259,9 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
     for job_id, job in jobs.items():
         job_id = str(job_id)
         line = job_line(job_id)
+        if release:
+            _check_release_job(job_id, job, add, line)
+            continue
         if job_id not in GATE_STEPS:
             add("workflow-job-not-allowed", f"job '{job_id}' is not one of the gate's jobs ({', '.join(GATE_STEPS)})", line)
             continue
@@ -207,6 +315,46 @@ def check_workflow_contract(path: str, text: str) -> list[Finding]:
                 first = required.splitlines()[0]
                 add("workflow-required-step-missing", f"job '{job_id}' must run `{first[:60]}` exactly once", line)
     return findings
+
+
+def _same(value: object) -> str:
+    """A comparable form that keeps types apart: `false` is not `0`, and key order is ignored."""
+    return json.dumps(value, sort_keys=True, default=str)
+
+
+def _check_release_job(job_id: str, job: object, add, line: int) -> None:
+    expected = RELEASE_JOBS.get(job_id)
+    if expected is None or not isinstance(job, dict):
+        add("workflow-job-not-allowed", f"job '{job_id}' is not one of the release jobs ({', '.join(RELEASE_JOBS)})", line)
+        return
+    for key in sorted(set(job) - RELEASE_JOB_KEYS):
+        add("workflow-key-not-allowed", f"job '{job_id}' has '{key}', which is not allowed in the release workflow", line)
+    if job.get("runs-on") != "ubuntu-latest":
+        add("workflow-key-not-allowed", f"job '{job_id}' runs-on must be ubuntu-latest", line)
+    if job.get("permissions") != expected["permissions"]:
+        add("workflow-permissions-not-allowed", f"job '{job_id}' must state exactly {expected['permissions']}", line)
+    if _same(job.get("env") or {}) != _same(expected["env"]):
+        add("workflow-env-not-allowed", f"job '{job_id}' env must be exactly {expected['env']}", line)
+    wanted = [_same(step) for step in expected["steps"]]
+    found = []
+    for number, step in enumerate(job.get("steps") or [], start=1):
+        where = f"job '{job_id}' step {number}"
+        if not isinstance(step, dict):
+            add("workflow-step-not-allowed", f"{where} is not a mapping", line)
+            continue
+        seen = {key: value for key, value in step.items() if key != "name"}
+        if "run" in seen:
+            seen["run"] = normalize_run(seen["run"])
+        if "uses" in seen:
+            name, _, ref = str(seen["uses"]).partition("@")
+            if RELEASE_ACTIONS.get(name) != ref:
+                add("workflow-action-not-allowed", f"{where} uses {seen['uses']}, which is not an allowed action at its pinned commit", line)
+        found.append(_same(seen))
+        if found[-1] not in wanted:
+            label = str(seen.get("uses") or seen.get("run") or "(empty)").splitlines()[0]
+            add("workflow-step-not-allowed", f"{where} is not one of the allowed steps, character for character: {label[:80]}", line)
+    if found != wanted:
+        add("workflow-required-step-missing", f"job '{job_id}' must run its {len(wanted)} listed steps once each, in order", line)
 
 
 def _check_env(env: object, where: str, add, line: int) -> None:

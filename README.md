@@ -33,6 +33,13 @@ The code it guards is a two-route demo service in this repository
 - The SARIF upload to code scanning was skipped in that run, so only the
   workflow artifacts are proven.
 
+**Prepared, waiting for the owner**
+
+- [Signed image and provenance](docs/supply-chain-signing.md): a second
+  workflow publishes the image to GHCR, signs it with cosign keyless, attaches
+  an SBOM attestation, records build provenance and runs OpenSSF Scorecard.
+  Prepared, not yet run.
+
 **Runs locally**
 
 - `python demo.py` (gate and negative control, rewrites [`reports/`](reports/))
@@ -59,6 +66,9 @@ keys, findings fixtures and data in this repository are synthetic.
 - `fixtures/insecure/`: the negative control. A tree with one deliberate
   flaw per stage.
 - `.github/workflows/security-gate.yml`: the pipeline. One job per control.
+- `.github/workflows/supply-chain.yml`: publish, sign and attest the image,
+  and score the repository. Push to `main` or manual only. Prepared, not yet
+  run.
 - `.github/rulesets/`: the two branch rulesets that make those jobs
   required before a merge. Committed, **not applied**.
 
@@ -400,7 +410,9 @@ Things to know before running that:
 
 Drift between these files is checked, not assumed. The `policy` stage and
 `tests/test_workflow_and_ruleset.py` fail if `main.json` names a check the
-workflow does not define, misses a workflow job, or gains any bypass actor;
+workflow does not define, misses a job that runs on pull requests, names a job
+that never runs on one (every pull request would wait for it), or gains any
+bypass actor;
 if either file stops matching GitHub's published request schema
 (`security/schemas/github-ruleset-create.schema.json`, extracted from GitHub's
 OpenAPI description by `scripts/fetch_ruleset_schema.py`); if
@@ -428,9 +440,16 @@ token with admin read access, which a workflow does not have by default.
   unless its SHA-256 matches the committed value. The same goes for gitleaks
   and actionlint. The gate then refuses to run a scanner whose version is not
   the pinned one.
-- **Least privilege.** The workflow token is `contents: read`. Only jobs that
-  upload SARIF add `security-events: write`. Checkout does not persist
-  credentials.
+- **Least privilege.** Both workflow tokens are `contents: read` at the top.
+  In the gate workflow only the jobs that upload SARIF add
+  `security-events: write`. `packages`, `id-token` and `attestations` write
+  exist on one job only, `publish signed image`, which never runs on a pull
+  request. Checkout does not persist credentials.
+- **The published image** (prepared, not yet run). It is gated before it is
+  pushed, signed and attested by digest, and verified in the same run
+  ([how to verify it yourself](docs/supply-chain-signing.md)). cosign is
+  installed the same way as the scanners, from a pinned release with a
+  committed SHA-256.
 - **No `pull_request_target`**, and no `github.event` value is interpolated
   into a `run:` script. Tests assert both.
 - **Hash-locked Python dependencies.** `requirements*.txt` are compiled with
@@ -541,7 +560,8 @@ nothing to scan is an error, not a pass.
   recorded.
 - The scanner binaries are not updated by Dependabot. They are bumped by hand
   in `security/tools.toml`.
-- The workflow guard reads workflow text. It holds every job to an
+- The workflow guard reads workflow text. It holds the release workflow to an
+  exact list of steps in order, and every gate job to an
   allowlist (exact gate command, exact setup commands, pinned actions with
   listed inputs, exact token scopes, the image job's smoke test, no `shell`,
   `defaults`, `continue-on-error` or conditional gate step), but it cannot see
@@ -576,7 +596,7 @@ nothing to scan is an error, not a pass.
 4. Add a second code owner, so gate changes get a review instead of a
    recorded bypass.
 5. Cache the Trivy database between jobs, since several jobs each download it.
-6. Sign the image and attach the SBOM as an attestation.
+6. Run the supply-chain workflow once and keep the verification output.
 
 ## License
 

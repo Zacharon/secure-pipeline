@@ -11,8 +11,10 @@ main.json, which nobody can bypass:
 * active, targets the default branch, no bypass actors
 * requires a pull request and the status checks, blocks deletion and force
   pushes
-* every required check is the name of a job in .github/workflows, and every
-  job there is a required check
+* every required check is the name of a job in a workflow that runs on
+  pull_request, and every such job is a required check. A job from a workflow
+  that does not run on pull requests must not be required: it would never
+  report, and every pull request would wait for it
 
 gate-code-owners.json, which the owner can bypass only by merging a pull
 request (a recorded bypass):
@@ -120,9 +122,23 @@ def workflow_files(target: Path) -> list[Path]:
     return sorted(path for path in folder.iterdir() if path.is_file() and path.suffix in (".yml", ".yaml"))
 
 
-def workflow_check_names(target: Path) -> dict[str, str]:
-    """Map every check name produced under .github/workflows to the file that defines it."""
+def runs_on_pull_request(workflow: dict) -> bool:
+    """Whether the workflow's `on:` includes pull_request (PyYAML reads the key as True)."""
+    triggers = workflow.get(True, workflow.get("on"))
+    if isinstance(triggers, str):
+        return triggers == "pull_request"
+    return isinstance(triggers, (dict, list)) and "pull_request" in triggers
+
+
+def workflow_check_names(target: Path, on_pull_request: bool | None = None) -> dict[str, str]:
+    """Map every check name produced under .github/workflows to the file that defines it.
+
+    `on_pull_request` True or False keeps only the names from workflows that do,
+    or do not, run on pull requests. Duplicate names are refused across all
+    files either way.
+    """
     names: dict[str, str] = {}
+    from_pull_request: set[str] = set()
     for path in workflow_files(target):
         relative = path.relative_to(target).as_posix()
         try:
@@ -140,9 +156,13 @@ def workflow_check_names(target: Path) -> dict[str, str]:
                     if name in names:
                         raise RulesetError(f"check name '{name}' is produced twice ({names[name]}), so one job can stand in for another")
                     names[name] = relative
+                    if runs_on_pull_request(data):
+                        from_pull_request.add(name)
             except RulesetError as error:
                 raise RulesetError(f"{relative}: {error}") from None
-    return names
+    if on_pull_request is None:
+        return names
+    return {name: file for name, file in names.items() if (name in from_pull_request) is on_pull_request}
 
 
 # The CODEOWNERS patterns this check understands. A line outside this subset is
@@ -316,8 +336,14 @@ def _schema_findings(path: str, ruleset: object) -> list[Finding]:
     return [_finding("ruleset-invalid", f"does not match GitHub's ruleset schema: {m}", path) for m in schema_errors(ruleset)]
 
 
-def check_ruleset(path: str, ruleset: object, check_names: dict[str, str]) -> list[Finding]:
-    """main.json: required checks, pull request, no force push or deletion, nobody can bypass."""
+def check_ruleset(
+    path: str, ruleset: object, check_names: dict[str, str], never_on_pull_request: dict[str, str] | None = None
+) -> list[Finding]:
+    """main.json: required checks, pull request, no force push or deletion, nobody can bypass.
+
+    `check_names` are the checks a pull request reports; `never_on_pull_request`
+    are job names from the other workflows.
+    """
     findings = _common(path, ruleset)
     if findings is None:
         return _schema_findings(path, ruleset)
@@ -330,7 +356,16 @@ def check_ruleset(path: str, ruleset: object, check_names: dict[str, str]) -> li
             findings.append(_finding("ruleset-missing-rule", f"no '{rule_type}' rule", path))
     required = required_contexts(ruleset)
     for context in required:
-        if context not in check_names:
+        if context in (never_on_pull_request or {}):
+            findings.append(
+                _finding(
+                    "ruleset-check-not-on-pull-request",
+                    f"requires the check '{context}', which {never_on_pull_request[context]} never reports on a pull request: "
+                    "every pull request would wait for it",
+                    path,
+                )
+            )
+        elif context not in check_names:
             findings.append(_finding("ruleset-unknown-check", f"requires the check '{context}', which no workflow job produces", path))
     for name, workflow in sorted(check_names.items()):
         if name not in required:
@@ -411,9 +446,11 @@ def find_ruleset_problems(target: Path) -> tuple[list[str], list[Finding]]:
     if not files and not workflow_files(target):
         return [], []
     check_names: dict[str, str] = {}
+    other_names: dict[str, str] = {}
     if files:
         try:
-            check_names = workflow_check_names(target)
+            check_names = workflow_check_names(target, on_pull_request=True)
+            other_names = workflow_check_names(target, on_pull_request=False)
         except RulesetError as error:
             return relatives, [_finding("ruleset-unverifiable", str(error), relatives[0])]
     findings: list[Finding] = []
@@ -427,7 +464,7 @@ def find_ruleset_problems(target: Path) -> tuple[list[str], list[Finding]]:
         if problems:
             findings += problems
         elif relative == MAIN_RULESET:
-            findings += check_ruleset(relative, ruleset, check_names)
+            findings += check_ruleset(relative, ruleset, check_names, other_names)
         else:
             findings += check_code_owner_ruleset(relative, ruleset)
     if MAIN_RULESET not in relatives:

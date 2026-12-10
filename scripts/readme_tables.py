@@ -145,7 +145,7 @@ def base_images_block() -> str:
 
 def checks_block() -> str:
     ruleset = json.loads(RULESET.read_text(encoding="utf-8"))
-    produced = workflow_check_names(REPO_ROOT)
+    produced = workflow_check_names(REPO_ROOT, on_pull_request=True)
     rows = [
         [f"`{context}`", f"`{produced[context]}`" if context in produced else "**no workflow job produces this**"]
         for context in required_contexts(ruleset)

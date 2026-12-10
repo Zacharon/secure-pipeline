@@ -1,6 +1,7 @@
 """Download the pinned scanner binaries into .tools/bin and verify each hash.
 
-    python scripts/install_scanners.py              # all tools
+    python scripts/install_scanners.py              # all scanners
+    python scripts/install_scanners.py trivy cosign # named tools, including ones marked default = false
     python scripts/install_scanners.py trivy        # one tool
     python scripts/install_scanners.py --json
 
@@ -104,7 +105,8 @@ def install(name: str, spec: dict, destination: Path, download=fetch) -> dict:
         raise InstallError(
             f"{name}: SHA-256 mismatch. Expected {asset['sha256']}, got {actual}. Nothing was installed."
         )
-    binary = extract_member(archive, asset["url"], asset["member"])
+    # Some releases publish the executable itself (`binary = true`), not an archive.
+    binary = archive if asset.get("binary") else extract_member(archive, asset["url"], asset["member"])
     destination.mkdir(parents=True, exist_ok=True)
     path = destination / asset["member"]
     path.write_bytes(binary)
@@ -112,11 +114,16 @@ def install(name: str, spec: dict, destination: Path, download=fetch) -> dict:
     return {"tool": name, "version": spec["version"], "platform": key, "sha256": actual, "installed": True}
 
 
+def default_tools(pinned: dict) -> list[str]:
+    """What a run with no names installs: every tool not marked `default = false`."""
+    return [name for name, spec in pinned.items() if spec.get("default", True)]
+
+
 def main(argv: list[str] | None = None) -> int:
     with open(TOOLS_FILE, "rb") as handle:
         pinned = tomllib.load(handle)
     parser = argparse.ArgumentParser(description="Install the pinned, hash-verified scanner binaries.")
-    parser.add_argument("tools", nargs="*", help=f"tools to install: {', '.join(pinned)} (default: all)")
+    parser.add_argument("tools", nargs="*", help=f"tools to install: {', '.join(pinned)} (default: {', '.join(default_tools(pinned))})")
     parser.add_argument("--dest", default=str(DEFAULT_DESTINATION), help="directory to install into (default: .tools/bin)")
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     args = parser.parse_args(argv)
@@ -125,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"unknown tool {', '.join(unknown)}; choose from {', '.join(pinned)}")
 
     results, failed = [], False
-    for name in args.tools or list(pinned):
+    for name in args.tools or default_tools(pinned):
         try:
             results.append(install(name, pinned[name], Path(args.dest)))
         except (InstallError, OSError) as error:

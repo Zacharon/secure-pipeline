@@ -26,6 +26,7 @@ from gate.ruleset import (
     required_contexts,
     schema_errors,
     workflow_check_names,
+    workflow_files,
 )
 from gate.scanners import check_workflow_jobs, check_workflow_text
 from gate.workflow_guard import check_workflow_contract
@@ -70,8 +71,9 @@ def test_real_workflow_passes_the_pin_and_permission_checks():
     assert check_workflow_text("security-gate.yml", WORKFLOW.read_text(encoding="utf-8")) == []
 
 
-def test_every_action_is_pinned_to_a_commit_sha_with_a_version_comment():
-    lines = [line for line in WORKFLOW.read_text(encoding="utf-8").splitlines() if re.search(r"^\s*(- )?uses:", line)]
+@pytest.mark.parametrize("path", workflow_files(REPO_ROOT), ids=lambda path: path.name)
+def test_every_action_is_pinned_to_a_commit_sha_with_a_version_comment(path):
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if re.search(r"^\s*(- )?uses:", line)]
     assert lines, "no uses: lines found"
     for line in lines:
         assert re.search(r"uses: [\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$", line), line
@@ -148,10 +150,11 @@ def test_check_names_refuse_what_they_cannot_resolve():
 
 
 def test_real_workflow_check_names():
-    assert sorted(workflow_check_names(REPO_ROOT)) == sorted(
+    assert sorted(workflow_check_names(REPO_ROOT, on_pull_request=True)) == sorted(
         [f"gate / {stage}" for stage in ("policy", "workflow", "secrets", "sast", "sca", "iac", "image")]
         + ["negative control", "tests"]
     )
+    assert sorted(workflow_check_names(REPO_ROOT, on_pull_request=False)) == ["openssf scorecard", "publish signed image"]
 
 
 # --- ruleset -------------------------------------------------------------------
@@ -174,7 +177,7 @@ def test_schema_check_can_fail(ruleset):
 
 
 def test_ruleset_requires_exactly_the_checks_the_workflow_defines(ruleset):
-    assert sorted(required_contexts(ruleset)) == sorted(workflow_check_names(REPO_ROOT))
+    assert sorted(required_contexts(ruleset)) == sorted(workflow_check_names(REPO_ROOT, on_pull_request=True))
 
 
 def test_ruleset_has_no_findings_in_this_repository():
@@ -194,7 +197,7 @@ def test_required_checks_must_come_from_github_actions(ruleset):
 
 
 def checked(ruleset):
-    return rule_ids(check_ruleset("main.json", ruleset, workflow_check_names(REPO_ROOT)))
+    return rule_ids(check_ruleset("main.json", ruleset, workflow_check_names(REPO_ROOT, on_pull_request=True)))
 
 
 def owner_checked(ruleset):
@@ -208,7 +211,7 @@ def test_ruleset_naming_a_check_the_workflow_does_not_define_is_a_finding(rulese
 
 
 def test_renaming_a_workflow_job_breaks_the_ruleset_check(ruleset):
-    names = dict(workflow_check_names(REPO_ROOT))
+    names = workflow_check_names(REPO_ROOT, on_pull_request=True)
     names["security tests"] = names.pop("tests")
     found = check_ruleset("main.json", ruleset, names)
     assert rule_ids(found) == ["ruleset-job-not-required", "ruleset-unknown-check"]
