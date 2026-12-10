@@ -35,6 +35,9 @@ The code it guards is a two-route demo service in this repository
 
 **Prepared, waiting for the owner**
 
+- [Live merge block](docs/live-merge-block.md): the commands to apply the
+  ruleset and open a pull request with a vulnerable pin that GitHub should
+  refuse. Rehearsed locally (the `sca` stage fails); not yet run on GitHub.
 - [Signed image and provenance](docs/supply-chain-signing.md): a second
   workflow publishes the image to GHCR, signs it with cosign keyless, attaches
   an SBOM attestation, records build provenance and runs OpenSSF Scorecard.
@@ -360,7 +363,9 @@ Required status checks (generated from `main.json` and the workflow):
 <!-- END GENERATED: required-checks -->
 
 **The rulesets are committed but NOT applied.** Applying them changes
-repository settings, which is the owner's call. From the repository root, one
+repository settings, which is the owner's call. The order for a first apply,
+with the checks to make between steps, is in the
+[merge-block runbook](docs/live-merge-block.md). From the repository root, one
 request per file:
 
 ```
