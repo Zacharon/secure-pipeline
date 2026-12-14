@@ -5,15 +5,21 @@ a HIGH or CRITICAL issue, with local evidence that the gate itself fails when
 it should: the same gate is pointed at a deliberately insecure tree and has to
 fail there, stage by stage, before it is allowed to say the real code is clean.
 
-What has been observed is the gate failing and passing on this machine. The
-merge block has not been observed: the workflow has never run on GitHub and
-the branch ruleset that makes its checks required has not been applied.
+What has been observed is the gate failing and passing locally, and one
+manually started run of the workflow on GitHub in which every job passed. The
+merge block has not been observed: the branch ruleset that makes the checks
+required has not been applied.
 
-> **Status: not yet run on GitHub.** This repository has not been pushed, so
-> the workflow has never executed on a runner. Everything below marked "local"
-> was run on a Windows machine with the pinned scanner versions. Everything
-> that needs a container build is marked NOT RUN LOCALLY. There is no status
-> badge because there is no run to report.
+> **Status: ran on GitHub.** The `security-gate` workflow ran on 2026-11-22
+> against commit `500daea`, started by hand (`workflow_dispatch`), and all nine
+> jobs passed, including the container build and `gate / image`:
+> [run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945).
+> The SARIF upload step was skipped in that run because the repository was
+> still private. Later runs are on the
+> [Actions page](https://github.com/Zacharon/secure-pipeline/actions).
+> Everything below marked "local" was run on a Windows machine with the pinned
+> scanner versions. Everything that needs a container build is marked NOT RUN
+> LOCALLY.
 
 This code was written by an AI agent (Claude) under the direction of the
 repository owner. [DIRECTION.md](DIRECTION.md) records the brief, every
@@ -251,7 +257,7 @@ blocks many provider-format secrets before the push instead
 ## The image stage, and what could be checked without Docker
 
 Docker is not installed on the machine this was built on, so the image has
-never been built and `gate / image` has never run against it. Trivy can pull
+never been built locally and `gate / image` has only run on GitHub. Trivy can pull
 an image straight from a registry, so the gate was run against the two base
 images named in the `FROM` lines. That is the base image only, not the image
 the Dockerfile builds.
@@ -275,9 +281,10 @@ Packages behind the failing findings in the `Dockerfile` base image: `jaraco.con
 So the image stage does fail on a real image with fixable HIGH findings, and
 the pinned base image on its own would not pass. The `Dockerfile` has
 steps aimed at exactly those findings: `apk upgrade` for the OS packages, and
-removing `pip`, `setuptools` and `wheel` after the install. **Whether the
-built image passes is unknown until the workflow runs on GitHub.** If it does
-not, the first run of `gate / image` will be red, which is the gate doing its
+removing `pip`, `setuptools` and `wheel` after the install. **The built image
+passed `gate / image` in the GitHub run on 2026-11-22**, scanned against that
+day's vulnerability database. Trivy's database changes daily, so a later run
+can fail on the same image with no code change, which is the gate doing its
 job.
 
 Other hardening in the `Dockerfile`: base image pinned by tag and digest,
@@ -319,8 +326,8 @@ Required status checks (generated from `main.json` and the workflow):
 <!-- END GENERATED: required-checks -->
 
 **The rulesets are committed but NOT applied.** Applying them changes
-repository settings, which is the owner's call. After publishing, from the
-repository root, one request per file:
+repository settings. To apply them, from the repository root, one request
+per file:
 
 ```
 gh api --method POST repos/OWNER/REPO/rulesets --input .github/rulesets/main.json
@@ -468,10 +475,12 @@ nothing to scan is an error, not a pass.
 
 ## Known limits
 
-- Not yet run on GitHub. The workflow has been linted by actionlint and
-  checked by the tests here, nothing more. Action inputs, the Docker steps,
-  the SARIF upload and the artifact upload are unproven until the first run.
-- The built image has never been scanned (see above).
+- One recorded run on GitHub, started by hand on 2026-11-22. Action inputs,
+  the Docker steps and the artifact upload worked in that run. The SARIF
+  upload step was skipped because the repository was private at the time, so
+  the code scanning upload is still unproven.
+- The built image has been scanned only in that GitHub run, never locally
+  (see above).
 - The ruleset is not applied, and has not been accepted by the GitHub API. It
   is validated against GitHub's published schema only.
 - Results depend on the day. Trivy's database changes daily, so a dependency
@@ -500,11 +509,13 @@ nothing to scan is an error, not a pass.
   single path with a counted, visible effect, but it is still a hole of that
   exact shape.
 - GitHub's dependency graph will read `fixtures/insecure/requirements.txt`
-  and may raise Dependabot alerts for it once the repository is public. That
+  and may raise Dependabot alerts for it now that the repository is public. That
   is expected. Dismiss them as "used in tests".
 - The fixture's hardcoded key is random hex with no provider format, chosen
-  so GitHub push protection has nothing to match. That has not been tested,
-  because nothing has been pushed.
+  so GitHub push protection has nothing to match. The repository was pushed
+  with the key in its history and the push was not blocked. Whether push
+  protection was on at that moment was not recorded; it is on for the
+  repository now.
 - The scanner binaries are not updated by Dependabot. They are bumped by hand
   in `security/tools.toml`.
 - The workflow guard reads workflow text. It holds every job to an
@@ -520,7 +531,7 @@ nothing to scan is an error, not a pass.
   segment) is a finding and grants no ownership. Within the subset, matching
   is tested against `git check-ignore`. Where git and GitHub's documentation
   disagree (`docs/*` reaching `docs/a/b.md`), the check assumes no ownership.
-  GitHub remains the authority: after publishing,
+  GitHub remains the authority:
   `gh api repos/OWNER/REPO/codeowners/errors` shows what it rejected.
 - The workflow pin check and the check-name expansion are small and
   line-based or shape-based. They cover this repository's files; they are not
@@ -530,8 +541,8 @@ nothing to scan is an error, not a pass.
 
 ## What I would do next
 
-1. Before pushing, confirm push protection is on for the account. Then push,
-   watch the first run, and fix whatever the runner disagrees with.
+1. Watch the first push-triggered and scheduled runs now that the repository
+   is public, and confirm the SARIF upload reaches code scanning.
 2. Apply the ruleset, then open a pull request that adds a vulnerable pin and
    link the blocked merge here as the end-to-end proof.
 3. Fetch the live rulesets with `gh api repos/OWNER/REPO/rulesets/ID` and
