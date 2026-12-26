@@ -38,11 +38,12 @@ def workflow():
 
 
 def ci_python_commands():
-    for job in workflow()["jobs"].values():
-        for step in job["steps"]:
-            for line in str(step.get("run", "")).splitlines():
-                if line.strip().startswith("python"):
-                    yield line.strip()
+    for path in sorted(WORKFLOW.parent.glob("*.yml")):
+        for job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values():
+            for step in job["steps"]:
+                for line in str(step.get("run", "")).splitlines():
+                    if line.strip().startswith("python"):
+                        yield line.strip()
 
 
 def ci_command(job_id, starts_with):

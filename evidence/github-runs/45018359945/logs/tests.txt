@@ -1,0 +1,277 @@
+﻿2026-11-22T11:39:09.6915322Z Current runner version: '2.338.2'
+2026-11-22T11:39:09.6989507Z ##[group]Runner Image Provisioner
+2026-11-22T11:39:09.6991076Z Hosted Compute Agent
+2026-11-22T11:39:09.6991798Z Version: 20261111.635
+2026-11-22T11:39:09.6992649Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-22T11:39:09.6993569Z Build Date: 2026-11-11T01:49:01Z
+2026-11-22T11:39:09.6994379Z Worker ID: {40da59c7-d6d3-415e-b017-51dab781bc97}
+2026-11-22T11:39:09.6995415Z Region: eastus2
+2026-11-22T11:39:09.6996096Z Cloud: Azure
+2026-11-22T11:39:09.6996821Z ##[endgroup]
+2026-11-22T11:39:09.6998698Z ##[group]Operating System
+2026-11-22T11:39:09.6999672Z Ubuntu
+2026-11-22T11:39:09.7000440Z 26.04.1
+2026-11-22T11:39:09.7001065Z LTS
+2026-11-22T11:39:09.7001747Z ##[endgroup]
+2026-11-22T11:39:09.7002476Z ##[group]Runner Image
+2026-11-22T11:39:09.7003225Z Image: ubuntu-26.04
+2026-11-22T11:39:09.7004023Z Version: 20261116.202.1
+2026-11-22T11:39:09.7005667Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261116.202/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-22T11:39:09.7007834Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261116.202
+2026-11-22T11:39:09.7009075Z ##[endgroup]
+2026-11-22T11:39:09.7030992Z ##[group]GITHUB_TOKEN Permissions
+2026-11-22T11:39:09.7034049Z Contents: read
+2026-11-22T11:39:09.7034772Z Metadata: read
+2026-11-22T11:39:09.7035544Z ##[endgroup]
+2026-11-22T11:39:09.7038222Z Secret source: Actions
+2026-11-22T11:39:09.7039714Z Cache mode: write
+2026-11-22T11:39:09.7041113Z Prepare workflow directory
+2026-11-22T11:39:09.7804957Z Prepare all required actions
+2026-11-22T11:39:09.7863713Z Getting action download info
+2026-11-22T11:39:09.9272024Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-22T11:39:10.2101807Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+2026-11-22T11:39:10.5865966Z Complete job name: tests
+2026-11-22T11:39:10.6663036Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-22T11:39:10.6664491Z with:
+2026-11-22T11:39:10.6665150Z   persist-credentials: false
+2026-11-22T11:39:10.6665953Z   repository: Zacharon/secure-pipeline
+2026-11-22T11:39:10.6672807Z   token: ***
+2026-11-22T11:39:10.6673520Z   ssh-strict: true
+2026-11-22T11:39:10.6674195Z   ssh-user: git
+2026-11-22T11:39:10.6674834Z   clean: true
+2026-11-22T11:39:10.6675505Z   sparse-checkout-cone-mode: true
+2026-11-22T11:39:10.6676293Z   fetch-depth: 1
+2026-11-22T11:39:10.6676926Z   fetch-tags: false
+2026-11-22T11:39:10.6677591Z   show-progress: true
+2026-11-22T11:39:10.6678232Z   lfs: false
+2026-11-22T11:39:10.6678859Z   submodules: false
+2026-11-22T11:39:10.6679741Z   set-safe-directory: true
+2026-11-22T11:39:10.6680454Z   allow-unsafe-pr-checkout: false
+2026-11-22T11:39:10.6681477Z env:
+2026-11-22T11:39:10.6682044Z   REQUIRE_SCANNERS: 1
+2026-11-22T11:39:10.6682664Z ##[endgroup]
+2026-11-22T11:39:11.1888277Z Syncing repository: Zacharon/secure-pipeline
+2026-11-22T11:39:11.1892166Z ##[group]Getting Git version info
+2026-11-22T11:39:11.1902478Z Working directory is '/home/runner/work/secure-pipeline/secure-pipeline'
+2026-11-22T11:39:11.1906414Z [command]/usr/bin/git version
+2026-11-22T11:39:11.1907819Z git version 2.56.1
+2026-11-22T11:39:11.1937283Z ##[endgroup]
+2026-11-22T11:39:11.1962797Z Temporarily overriding HOME='/home/runner/work/_temp/b523f40d-3af0-4b7a-ba36-a61889e8443f' before making global git config changes
+2026-11-22T11:39:11.1966438Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-22T11:39:11.2031754Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secure-pipeline/secure-pipeline
+2026-11-22T11:39:11.2064553Z Deleting the contents of '/home/runner/work/secure-pipeline/secure-pipeline'
+2026-11-22T11:39:11.2082025Z ##[group]Determining repository object format
+2026-11-22T11:39:11.2084952Z ##[endgroup]
+2026-11-22T11:39:11.2088094Z ##[group]Initializing the repository
+2026-11-22T11:39:11.2090755Z [command]/usr/bin/git init /home/runner/work/secure-pipeline/secure-pipeline
+2026-11-22T11:39:11.2223560Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-22T11:39:11.2226967Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-22T11:39:11.2230050Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-22T11:39:11.2233164Z hint: call:
+2026-11-22T11:39:11.2234508Z hint:
+2026-11-22T11:39:11.2237487Z hint: 	git config --global init.defaultBranch <name>
+2026-11-22T11:39:11.2239217Z hint:
+2026-11-22T11:39:11.2240959Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-22T11:39:11.2244204Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-22T11:39:11.2246274Z hint:
+2026-11-22T11:39:11.2247851Z hint: 	git branch -m <name>
+2026-11-22T11:39:11.2249164Z hint:
+2026-11-22T11:39:11.2251676Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-22T11:39:11.2282149Z Initialized empty Git repository in /home/runner/work/secure-pipeline/secure-pipeline/.git/
+2026-11-22T11:39:11.2309701Z [command]/usr/bin/git remote add origin https://github.com/Zacharon/secure-pipeline
+2026-11-22T11:39:11.2368940Z ##[endgroup]
+2026-11-22T11:39:11.2371393Z ##[group]Disabling automatic garbage collection
+2026-11-22T11:39:11.2374220Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-22T11:39:11.2477143Z ##[endgroup]
+2026-11-22T11:39:11.2480029Z ##[group]Setting up auth
+2026-11-22T11:39:11.2481778Z Removing SSH command configuration
+2026-11-22T11:39:11.2485537Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-22T11:39:11.2550128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-22T11:39:11.3140376Z Removing HTTP extra header
+2026-11-22T11:39:11.3143553Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-22T11:39:11.3177932Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-22T11:39:11.3444165Z Removing includeIf entries pointing to credentials config files
+2026-11-22T11:39:11.3448586Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-22T11:39:11.3486418Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-22T11:39:11.3764452Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-22T11:39:11.3808964Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path /home/runner/work/_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:11.3844706Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:11.3883615Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:11.3925329Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:11.3954724Z ##[endgroup]
+2026-11-22T11:39:11.3957165Z ##[group]Fetching the repository
+2026-11-22T11:39:11.3962189Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +500daeaeb7e4395d25ef2f196c1db88a71c8e9fa:refs/remotes/origin/main
+2026-11-22T11:39:11.9638181Z From https://github.com/Zacharon/secure-pipeline
+2026-11-22T11:39:11.9743010Z  * [new ref]         500daeaeb7e4395d25ef2f196c1db88a71c8e9fa -> origin/main
+2026-11-22T11:39:11.9746517Z [command]/usr/bin/git branch --list --remote origin/main
+2026-11-22T11:39:11.9747608Z   origin/main
+2026-11-22T11:39:11.9750109Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-11-22T11:39:11.9751331Z 500daeaeb7e4395d25ef2f196c1db88a71c8e9fa
+2026-11-22T11:39:11.9753612Z ##[endgroup]
+2026-11-22T11:39:11.9754651Z ##[group]Determining the checkout info
+2026-11-22T11:39:11.9755572Z ##[endgroup]
+2026-11-22T11:39:11.9756434Z [command]/usr/bin/git sparse-checkout disable
+2026-11-22T11:39:11.9811018Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-22T11:39:11.9845900Z ##[group]Checking out the ref
+2026-11-22T11:39:11.9850560Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-11-22T11:39:12.2699939Z Switched to a new branch 'main'
+2026-11-22T11:39:12.2700563Z branch 'main' set up to track 'origin/main'.
+2026-11-22T11:39:12.2707411Z ##[endgroup]
+2026-11-22T11:39:12.2718125Z [command]/usr/bin/git log -1 --format=%H
+2026-11-22T11:39:12.2718942Z 500daeaeb7e4395d25ef2f196c1db88a71c8e9fa
+2026-11-22T11:39:12.2722934Z ##[group]Removing auth
+2026-11-22T11:39:12.2723251Z Removing SSH command configuration
+2026-11-22T11:39:12.2723904Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-22T11:39:12.2726103Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-22T11:39:12.2727863Z Removing HTTP extra header
+2026-11-22T11:39:12.2728578Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-22T11:39:12.2731880Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-22T11:39:12.2872011Z Removing includeIf entries pointing to credentials config files
+2026-11-22T11:39:12.2873088Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-22T11:39:12.2891451Z includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path
+2026-11-22T11:39:12.2892313Z includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path
+2026-11-22T11:39:12.2897006Z includeif.gitdir:/github/workspace/.git.path
+2026-11-22T11:39:12.2904661Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-22T11:39:12.3010288Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path
+2026-11-22T11:39:12.3011990Z /home/runner/work/_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:12.3016088Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-42fcb69f\-a116\-4acc\-9fef\-5758bc9c859c\.config
+2026-11-22T11:39:12.3018001Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path
+2026-11-22T11:39:12.3032196Z /home/runner/work/_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:12.3052461Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-42fcb69f\-a116\-4acc\-9fef\-5758bc9c859c\.config
+2026-11-22T11:39:12.3988971Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-22T11:39:12.3992059Z /github/runner_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:12.3993810Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-42fcb69f\-a116\-4acc\-9fef\-5758bc9c859c\.config
+2026-11-22T11:39:12.3994774Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-22T11:39:12.3995275Z /github/runner_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config
+2026-11-22T11:39:12.3997566Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-42fcb69f\-a116\-4acc\-9fef\-5758bc9c859c\.config
+2026-11-22T11:39:12.4033965Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-22T11:39:12.4295997Z Removing credentials config '/home/runner/work/_temp/git-credentials-42fcb69f-a116-4acc-9fef-5758bc9c859c.config'
+2026-11-22T11:39:12.4305315Z ##[endgroup]
+2026-11-22T11:39:12.4947957Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+2026-11-22T11:39:12.4948323Z with:
+2026-11-22T11:39:12.4948496Z   python-version: 3.11
+2026-11-22T11:39:12.4948701Z   check-latest: false
+2026-11-22T11:39:12.4951071Z   token: ***
+2026-11-22T11:39:12.4951356Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+2026-11-22T11:39:12.4951690Z   update-environment: true
+2026-11-22T11:39:12.4951893Z   allow-prereleases: false
+2026-11-22T11:39:12.4952093Z   freethreaded: false
+2026-11-22T11:39:12.4952275Z env:
+2026-11-22T11:39:12.4952437Z   REQUIRE_SCANNERS: 1
+2026-11-22T11:39:12.4952611Z ##[endgroup]
+2026-11-22T11:39:12.6009849Z ##[group]Installed versions
+2026-11-22T11:39:12.7890274Z Successfully set up CPython (3.11.18)
+2026-11-22T11:39:12.7891350Z ##[endgroup]
+2026-11-22T11:39:12.8063799Z ##[group]Run python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
+2026-11-22T11:39:12.8064711Z [36;1mpython -P -m pip install --require-hashes --no-deps -r requirements-dev.txt[0m
+2026-11-22T11:39:12.8143610Z shell: /usr/bin/bash -e {0}
+2026-11-22T11:39:12.8144042Z env:
+2026-11-22T11:39:12.8144352Z   REQUIRE_SCANNERS: 1
+2026-11-22T11:39:12.8144742Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:12.8145359Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-11-22T11:39:12.8145917Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:12.8146418Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:12.8146909Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:12.8147426Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-11-22T11:39:12.8147849Z ##[endgroup]
+2026-11-22T11:39:14.5724908Z Ignoring colorama: markers 'sys_platform == "win32"' don't match your environment
+2026-11-22T11:39:14.6087106Z Collecting attrs==26.1.0 (from -r requirements-dev.txt (line 3))
+2026-11-22T11:39:14.6462427Z   Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-11-22T11:39:14.8132160Z Collecting bandit==1.9.4 (from -r requirements-dev.txt (line 9))
+2026-11-22T11:39:14.8209272Z   Downloading bandit-1.9.4-py3-none-any.whl (134 kB)
+2026-11-22T11:39:14.8574486Z Collecting iniconfig==2.3.1 (from -r requirements-dev.txt (line 19))
+2026-11-22T11:39:14.8648883Z   Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-11-22T11:39:14.8842684Z Collecting jsonschema==4.26.0 (from -r requirements-dev.txt (line 23))
+2026-11-22T11:39:14.8920914Z   Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+2026-11-22T11:39:14.9073621Z Collecting jsonschema-specifications==2025.9.1 (from -r requirements-dev.txt (line 27))
+2026-11-22T11:39:14.9151221Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+2026-11-22T11:39:14.9317464Z Collecting markdown-it-py==4.3.0 (from -r requirements-dev.txt (line 31))
+2026-11-22T11:39:14.9394145Z   Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+2026-11-22T11:39:14.9709832Z Collecting mdurl==0.1.2 (from -r requirements-dev.txt (line 35))
+2026-11-22T11:39:14.9785455Z   Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+2026-11-22T11:39:14.9966387Z Collecting packaging==26.3 (from -r requirements-dev.txt (line 39))
+2026-11-22T11:39:15.0050767Z   Downloading packaging-26.3-py3-none-any.whl (129 kB)
+2026-11-22T11:39:15.0194285Z Collecting pluggy==1.7.0 (from -r requirements-dev.txt (line 43))
+2026-11-22T11:39:15.0268641Z   Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-11-22T11:39:15.0443211Z Collecting pygments==2.21.0 (from -r requirements-dev.txt (line 47))
+2026-11-22T11:39:15.0523840Z   Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-11-22T11:39:15.0748548Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 57.6 MB/s  0:00:00
+2026-11-22T11:39:15.0992303Z Collecting pytest==9.2.0 (from -r requirements-dev.txt (line 53))
+2026-11-22T11:39:15.1071367Z   Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-11-22T11:39:15.1417640Z Collecting pyyaml==6.0.3 (from -r requirements-dev.txt (line 57))
+2026-11-22T11:39:15.1502399Z   Downloading pyyaml-6.0.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (806 kB)
+2026-11-22T11:39:15.2145149Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 806.6/806.6 kB 8.8 MB/s  0:00:00
+2026-11-22T11:39:15.2316526Z Collecting referencing==0.37.0 (from -r requirements-dev.txt (line 134))
+2026-11-22T11:39:15.2395826Z   Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+2026-11-22T11:39:15.2632547Z Collecting rich==15.0.0 (from -r requirements-dev.txt (line 140))
+2026-11-22T11:39:15.2716621Z   Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+2026-11-22T11:39:15.4670191Z Collecting rpds-py==2026.9.1 (from -r requirements-dev.txt (line 144))
+2026-11-22T11:39:15.4769079Z   Downloading rpds_py-2026.9.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (375 kB)
+2026-11-22T11:39:15.5760788Z Collecting stevedore==5.10.0 (from -r requirements-dev.txt (line 276))
+2026-11-22T11:39:15.5830855Z   Downloading stevedore-5.10.0-py3-none-any.whl (56 kB)
+2026-11-22T11:39:15.5998020Z Collecting typing-extensions==4.16.0 (from -r requirements-dev.txt (line 280))
+2026-11-22T11:39:15.6075376Z   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-11-22T11:39:15.6229094Z Collecting waitress==3.0.2 (from -r requirements-dev.txt (line 284))
+2026-11-22T11:39:15.6305024Z   Downloading waitress-3.0.2-py3-none-any.whl (56 kB)
+2026-11-22T11:39:15.7290005Z Installing collected packages: waitress, typing-extensions, stevedore, rpds-py, rich, referencing, pyyaml, pytest, pygments, pluggy, packaging, mdurl, markdown-it-py, jsonschema-specifications, jsonschema, iniconfig, bandit, attrs
+2026-11-22T11:39:17.1471947Z 
+2026-11-22T11:39:17.1484348Z Successfully installed attrs-26.1.0 bandit-1.9.4 iniconfig-2.3.1 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 markdown-it-py-4.3.0 mdurl-0.1.2 packaging-26.3 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 pyyaml-6.0.3 referencing-0.37.0 rich-15.0.0 rpds-py-2026.9.1 stevedore-5.10.0 typing-extensions-4.16.0 waitress-3.0.2
+2026-11-22T11:39:17.2345774Z ##[group]Run python scripts/install_scanners.py
+2026-11-22T11:39:17.2346098Z [36;1mpython scripts/install_scanners.py[0m
+2026-11-22T11:39:17.2377020Z shell: /usr/bin/bash -e {0}
+2026-11-22T11:39:17.2377255Z env:
+2026-11-22T11:39:17.2377424Z   REQUIRE_SCANNERS: 1
+2026-11-22T11:39:17.2377675Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:17.2378046Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-11-22T11:39:17.2378406Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:17.2378714Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:17.2379016Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:17.2379466Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-11-22T11:39:17.2379777Z ##[endgroup]
+2026-11-22T11:39:19.1600159Z installed trivy 0.76.2 (linux-amd64), sha256 verified
+2026-11-22T11:39:19.1601227Z installed gitleaks 8.30.1 (linux-amd64), sha256 verified
+2026-11-22T11:39:19.1601763Z installed actionlint 1.7.12 (linux-amd64), sha256 verified
+2026-11-22T11:39:19.1745220Z ##[group]Run python -P -m pytest -q -c tests/pytest.ini tests
+2026-11-22T11:39:19.1745722Z [36;1mpython -P -m pytest -q -c tests/pytest.ini tests[0m
+2026-11-22T11:39:19.1775757Z shell: /usr/bin/bash -e {0}
+2026-11-22T11:39:19.1775991Z env:
+2026-11-22T11:39:19.1776165Z   REQUIRE_SCANNERS: 1
+2026-11-22T11:39:19.1776412Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:19.1776758Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-11-22T11:39:19.1777114Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:19.1777412Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:19.1777707Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-11-22T11:39:19.1778016Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-11-22T11:39:19.1778298Z ##[endgroup]
+2026-11-22T11:39:39.2730228Z ........................................................................ [ 25%]
+2026-11-22T11:39:46.4663781Z ........................................................................ [ 51%]
+2026-11-22T11:39:47.2649737Z ........................................................................ [ 77%]
+2026-11-22T11:39:47.7811055Z ................................................................         [100%]
+2026-11-22T11:39:47.7811879Z =============================== warnings summary ===============================
+2026-11-22T11:39:47.7812712Z tests/test_bypasses.py:254
+2026-11-22T11:39:47.7813186Z   invalid escape sequence '\g'
+2026-11-22T11:39:47.7813511Z 
+2026-11-22T11:39:47.7814019Z ../../../../../opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/stevedore/extension.py:185
+2026-11-22T11:39:47.7814988Z ../../../../../opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/stevedore/extension.py:185
+2026-11-22T11:39:47.7815971Z ../../../../../opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/stevedore/extension.py:185
+2026-11-22T11:39:47.7816942Z   The verify_requirements argument is now a no-op and is deprecated for removal. Remove the argument from calls.
+2026-11-22T11:39:47.7817581Z 
+2026-11-22T11:39:47.7818018Z -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2026-11-22T11:39:47.7818646Z 280 passed, 4 warnings in 28.33s
+2026-11-22T11:39:48.0312341Z Post job cleanup.
+2026-11-22T11:39:48.1503027Z Post job cleanup.
+2026-11-22T11:39:48.2440359Z [command]/usr/bin/git version
+2026-11-22T11:39:48.2522510Z git version 2.56.1
+2026-11-22T11:39:48.2648265Z Temporarily overriding HOME='/home/runner/work/_temp/5f7d6dbd-963d-4e5a-b60e-90ccacfeebb6' before making global git config changes
+2026-11-22T11:39:48.2649041Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-22T11:39:48.2650106Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secure-pipeline/secure-pipeline
+2026-11-22T11:39:48.2710148Z Removing SSH command configuration
+2026-11-22T11:39:48.2710871Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-22T11:39:48.2712190Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-22T11:39:48.3144770Z Removing HTTP extra header
+2026-11-22T11:39:48.3145738Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-22T11:39:48.3213822Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-22T11:39:48.3581040Z Removing includeIf entries pointing to credentials config files
+2026-11-22T11:39:48.3584294Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-22T11:39:48.3602234Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-22T11:39:48.4195622Z Cleaning up orphan processes

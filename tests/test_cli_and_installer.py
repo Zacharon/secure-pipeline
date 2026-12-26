@@ -116,12 +116,28 @@ def test_installer_refuses_a_url_outside_github(tmp_path):
 
 def test_every_pinned_tool_has_a_release_url_and_a_sha256_for_both_platforms():
     pinned = tomllib.loads((REPO_ROOT / "security" / "tools.toml").read_text(encoding="utf-8"))
-    assert set(pinned) == {"trivy", "gitleaks", "actionlint"}
+    assert set(pinned) == {"trivy", "gitleaks", "actionlint", "cosign"}
     for name, tool in pinned.items():
         assert set(tool["assets"]) == {"linux-amd64", "windows-amd64"}
         for asset in tool["assets"].values():
             assert asset["url"].startswith(f"https://github.com/") and f"/v{tool['version']}/" in asset["url"], name
             assert len(asset["sha256"]) == 64 and int(asset["sha256"], 16) >= 0
+
+
+def test_installer_writes_a_release_that_is_a_plain_binary_only_when_the_hash_matches(tmp_path):
+    data = b"\x7fELF not an archive"
+    pinned = spec(data, "https://github.com/o/r/releases/download/v1.0.0/tool-linux-amd64")
+    pinned["assets"][install_scanners.platform_key()]["binary"] = True
+    with pytest.raises(install_scanners.InstallError, match="SHA-256 mismatch"):
+        install_scanners.install("tool", pinned, tmp_path, download=lambda url: data + b"x")
+    assert list(tmp_path.iterdir()) == []
+    assert install_scanners.install("tool", pinned, tmp_path, download=lambda url: data)["installed"]
+    assert (tmp_path / "tool.exe").read_bytes() == data
+
+
+def test_a_plain_install_fetches_the_scanners_and_not_the_signing_tool():
+    pinned = tomllib.loads((REPO_ROOT / "security" / "tools.toml").read_text(encoding="utf-8"))
+    assert install_scanners.default_tools(pinned) == ["trivy", "gitleaks", "actionlint"]
 
 
 # --- the demo service ----------------------------------------------------------

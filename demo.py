@@ -32,8 +32,8 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import readme_tables  # noqa: E402  (scripts/readme_tables.py)
 
-from gate.engine import public, run_control, run_gate  # noqa: E402
-from gate.model import ERROR, FAIL  # noqa: E402
+from gate.engine import run_control, run_gate  # noqa: E402
+from gate.model import ERROR, FAIL, public  # noqa: E402
 from gate.policy import PolicyError  # noqa: E402
 from gate.report import control_text, gate_text, to_json  # noqa: E402
 

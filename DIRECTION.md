@@ -49,6 +49,25 @@ say what was not run; no compliance claims.
 | `demo.py --base-images` scans the two `FROM` images from the registry | Leave the image stage wholly unexercised locally | No Docker here. This at least runs the image stage's code and policy on real images, in both directions. It is labelled base-image-only everywhere it appears. |
 | Bandit rule B101 (`assert`) skipped via `skip_rules` in the policy | Leave it on | It is LOW, so it can never fail this gate, and pytest files would add a few hundred reported-only lines. The skip is in the policy file and printed in the stage's inputs. |
 
+### Signing, provenance and Scorecard (added 2026-12-10, not yet run)
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| A second workflow file, `supply-chain.yml`, on push to `main` and `workflow_dispatch` only | More jobs in `security-gate.yml` with a job-level `if:` | A job skipped by `if:` reports Success, which this gate treats as a finding. A separate file also keeps signing and package scopes out of the workflow that runs pull request code, and its job names never appear on a pull request. |
+| Required checks are the jobs of workflows that run on `pull_request`; requiring any other job is a finding | Require every job | `main.json` has no bypass actors, so a required check that never reports would block every merge for good. |
+| The release workflow is matched exactly: jobs, steps, order, commands, inputs, environment and scopes | The gate workflow's looser allowlist | It can publish and sign. Order matters: the image gate must come before the push. |
+| The first step refuses any ref but `refs/heads/main` | Trust the dispatcher | `workflow_dispatch` can be started from any branch. |
+| cosign 3.1.6 binary, pinned with its SHA-256 in `security/tools.toml`, not installed by an action | `sigstore/cosign-installer` | One install mechanism for every binary, and one fewer third-party action with a signing token in reach. |
+| SBOM from the pinned Trivy | syft | Already pinned and verified; no second tool. |
+| `actions/attest-build-provenance` v4.2.2 | `actions/attest` | Named in the brief. At v4 it is a wrapper that calls `actions/attest` at a pinned commit, and its README recommends `actions/attest` for new work, so this is worth revisiting. |
+| Scorecard with `publish_results: false` | Publish to the public API and add a badge | Publishing needs `id-token: write` on that job and puts results on a public service. That is the owner's call. |
+
+Action commits were read with `git ls-remote` on 2026-12-10
+(`ossf/scorecard-action` v2.6.0 is an annotated tag, so the dereferenced commit
+is pinned). The cosign hashes were copied from the release's
+`cosign_checksums.txt`; the Windows binary was downloaded with the installer
+and matched. The Linux binary has not been downloaded here.
+
 ### Trivy: action or binary
 
 Checked on 2026-11-16 with `gh api repos/<repo>/security-advisories`:
@@ -265,9 +284,9 @@ Each one was a way for the gate to pass without anything being fixed.
     `test_register_with_only_comments_is_valid_and_empty`.
 21. **The README claimed what had not been observed.** Its first sentence
     said the pipeline "blocks a merge", with "the evidence that it really
-    does block", though the workflow has never run and the ruleset is not
-    applied; and it said Dependabot "proposes" updates for a repository not
-    on GitHub. Found by the agent building the SOC 2 mapping repository from
+    does block", though at that time the workflow had never run and the
+    ruleset was not applied; and it said Dependabot "proposes" updates for a
+    repository that was not yet on GitHub. Found by the agent building the SOC 2 mapping repository from
     this README. Reworded to separate what is designed from what was
     observed locally.
 
@@ -571,8 +590,8 @@ the old pytest command; it now carries the new one, so the control still
 requires `workflow-conditional-step`. Suite: 276 passed, in the local form
 and in the CI form (`python -P -m pytest -q -c tests/pytest.ini tests`).
 
-None of this has run on GitHub. `-P` needs Python 3.11, which every job sets
-up.
+At the time of that pass none of this had run on GitHub. Run 45018359945
+(section 5) later ran it. `-P` needs Python 3.11, which every job sets up.
 
 A review of these repairs by the same vendor found three faults in them,
 each fixed:
@@ -653,20 +672,35 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 | Nothing at the repository root runs in a CI job; the plain commands would run it | `python -m pytest tests/test_root_isolation.py -q` |
 | Policy and workflow findings cannot be excepted | `python -m pytest tests/test_exceptions.py -q -k cannot_be_excepted` |
 | Missing ruleset files are findings; the allowlist requires the image smoke test and exact token scopes | `python -m pytest tests/test_workflow_and_ruleset.py -q -k "missing_ruleset or smoke_test or token_permissions"` |
+| The release workflow's scopes and actions are refused anywhere else, and a changed or reordered release step is a finding | `python -m pytest tests/test_supply_chain.py -q` |
 | Whole suite | `python -m pytest -q` |
 
-Not verifiable from this repository yet, and stated as such in the README:
-anything that happens on GitHub (the workflow run, the image build and scan,
-the SBOM, SARIF upload, Dependabot, the ruleset being accepted and enforced,
-code-owner review blocking a gate change, the `gate_changes.py` summary on a
-real pull request, push protection ignoring the fixture key, and whether the
-live ruleset still matches the committed one).
+### What GitHub has run
+
+Checked on 2026-12-10. One run exists:
+[45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945),
+`workflow_dispatch` on 2026-11-22 at commit `500daea`, conclusion `success`,
+with 9 jobs: `gate / policy`, `gate / workflow`, `gate / secrets`,
+`gate / sast`, `gate / sca`, `gate / iac`, `gate / image`, `negative control`
+and `tests`. Record: [`evidence/github-runs/45018359945/`](evidence/github-runs/45018359945/).
+It covers the workflow on a runner, the image build, smoke test and scan, the
+SBOM and SARIF artifacts, and the test suite on Ubuntu. The code-scanning
+upload step was skipped in it.
+
+No `push`, `pull_request` or `schedule` run has ever been created; the cause
+is not determined
+([trigger investigation](docs/github-trigger-investigation.md)).
+
+Not observed on GitHub, and stated as such in the README: the ruleset being
+accepted and enforced, any blocked merge, code-owner review blocking a gate
+change, the `gate_changes.py` summary on a real pull request, code-scanning
+upload, and whether a live ruleset matches the committed one.
 
 ## 6. Out of scope
 
-- Deploying the service anywhere. There is no registry push and no release job.
+- Deploying the service anywhere. The supply-chain workflow publishes an
+  image; nothing runs it.
 - Dynamic testing (DAST), fuzzing, and license compliance.
-- Signing, provenance attestation, and SBOM attestation.
 - Languages other than Python and IaC other than the Dockerfile.
 - Organization-level controls: org rulesets, required workflows, secret
   scanning push protection settings, CODEOWNERS enforcement.

@@ -48,3 +48,25 @@ member = "actionlint"
 url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
 sha256 = "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
 member = "actionlint.exe"
+
+# Not a scanner: .github/workflows/supply-chain.yml signs and attests the
+# published image with it. `default = false` keeps it out of a plain
+# `install_scanners.py` run. The release files are plain binaries, not
+# archives. Hashes copied from cosign_checksums.txt of the release on
+# 2026-12-10.
+[cosign]
+version = "3.1.6"
+version_args = ["version"]
+default = false
+
+[cosign.assets.linux-amd64]
+url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64"
+sha256 = "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6"
+member = "cosign"
+binary = true
+
+[cosign.assets.windows-amd64]
+url = "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-windows-amd64.exe"
+sha256 = "0a5abb35f16b18266d6f3991cb69f8933c4449c1eafb475ae57bde554b273ddf"
+member = "cosign.exe"
+binary = true

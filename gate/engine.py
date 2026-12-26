@@ -35,6 +35,7 @@ from gate.model import (
     PATH_EXCLUDED,
     Finding,
     StageResult,
+    public as public,
 )
 from gate.policy import CONFIDENCES, SEVERITIES, Policy, PolicyError, load_policy, normalize_path
 from gate.ruleset import find_ruleset_problems
@@ -293,8 +294,3 @@ def run_control(
     else:
         verdict = CAUGHT
     return {"kind": "control", "target": gate["target"], "verdict": verdict, "stages": rows, "_gate": gate}
-
-
-def public(result: dict) -> dict:
-    """Drop the in-memory objects so the result can be written as JSON."""
-    return {key: value for key, value in result.items() if not key.startswith("_")}
