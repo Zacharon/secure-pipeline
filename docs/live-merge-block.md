@@ -29,7 +29,7 @@ The code under test is the two-route demo service in this repository, not
 
 ## Order, and why
 
-1. Merge `real-system-upgrades` into `main` through its own pull request,
+1. Merge `feat/merge-block-ready-20261226` into `main` through its own pull request,
    **before** any ruleset exists. That pull request is also the test of whether
    events start runs at all. With a ruleset that has no bypass and checks that
    never start, nothing could be merged until the ruleset was deleted.
@@ -58,12 +58,12 @@ if you want the merge itself to publish.
 
 ```
 git fetch origin
-git log --oneline origin/main..real-system-upgrades
-git push -u origin real-system-upgrades
-gh pr create --repo $REPO --base main --head real-system-upgrades \
+git log --oneline origin/main..feat/merge-block-ready-20261226
+git push -u origin feat/merge-block-ready-20261226
+gh pr create --repo $REPO --base main --head feat/merge-block-ready-20261226 \
   --title "Real system upgrades: run records, live merge block, signed image" \
   --body "Adds the record of run 45018359945, the merge-block runbook and the supply-chain workflow."
-gh pr checks real-system-upgrades --repo $REPO --watch
+gh pr checks feat/merge-block-ready-20261226 --repo $REPO --watch
 ```
 
 **Stop here if no checks appear after a few minutes.** Follow the next steps in
@@ -71,8 +71,8 @@ the [trigger investigation](github-trigger-investigation.md) and do not apply
 any ruleset. When all nine are green:
 
 ```
-gh pr merge real-system-upgrades --repo $REPO --merge \
-  --subject "Merge real-system-upgrades [skip ci]"
+gh pr merge feat/merge-block-ready-20261226 --repo $REPO --merge \
+  --subject "Merge feat/merge-block-ready-20261226 [skip ci]"
 ```
 
 ## Step 2: apply the ruleset

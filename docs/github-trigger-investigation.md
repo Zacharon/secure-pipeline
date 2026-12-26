@@ -4,7 +4,7 @@ Checked on 2026-12-10 from the GitHub REST API. Nothing was changed on GitHub.
 
 ## Finding
 
-`security-gate.yml` has run once, [by hand](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945).
+`security-gate.yml` had run once, [by hand](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945).
 No `push`, `pull_request` or `schedule` run exists. The cause is **not determined**.
 
 Pushes: `main` was pushed on 2026-11-22 08:17 UTC (500daea), after the workflow was registered at 07:31 UTC. No run was created from it.
@@ -21,6 +21,18 @@ Pushes: `main` was pushed on 2026-11-22 08:17 UTC (500daea), after the workflow 
 
 The affected repositories are the portfolio set that was made public on 2026-11-22. That is a
 correlation, not an explanation.
+
+## Checked again on 2026-12-26
+
+- Still no `push`, `pull_request` or `schedule` run here. The push of `4becb81` to
+  `main` on 2026-12-14 17:16 UTC started nothing, and no Monday schedule has fired.
+- In the same minute a push to `threat-models`, from the same account, did start its
+  workflow. A push to `vuln-fix-log` did not.
+- On 2026-12-23 the workflow was started by hand again and passed
+  ([run 51274781979](https://github.com/Zacharon/secure-pipeline/actions/runs/51274781979)).
+  That day pull requests and pushes started runs in `cloud-baseline`, `secure-app` and
+  `soc2-evidence-map`, where earlier pushes had not. Nothing has been pushed here since,
+  so whether this repository works now is unknown.
 
 ## Next steps for the owner, in order
 

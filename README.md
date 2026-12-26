@@ -13,16 +13,23 @@ The code it guards is a two-route demo service in this repository
 
 **Has run on GitHub**
 
-- [Run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945),
-  started by hand (`workflow_dispatch`) on 2026-11-22 at commit `500daea`,
-  concluded `success` with 9 jobs: `gate / policy`, `gate / workflow`,
-  `gate / secrets`, `gate / sast`, `gate / sca`, `gate / iac`, `gate / image`,
-  `negative control` and `tests`. The job list and full logs are kept in
+- Twice, started by hand (`workflow_dispatch`) both times:
+  [run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945)
+  on 2026-11-22 at commit `500daea`, and
+  [run 51274781979](https://github.com/Zacharon/secure-pipeline/actions/runs/51274781979)
+  on 2026-12-23 at commit `4becb81`. Both concluded `success` with 9 jobs:
+  `gate / policy`, `gate / workflow`, `gate / secrets`, `gate / sast`,
+  `gate / sca`, `gate / iac`, `gate / image`, `negative control` and `tests`.
+  The job list and full logs of the first are kept in
   [`evidence/github-runs/45018359945/`](evidence/github-runs/45018359945/),
   because GitHub deletes logs after about 90 days.
-- In that run the image was built, ran as uid 10001, answered `/healthz` and
+- In the first run the image was built, ran as uid 10001, answered `/healthz` and
   passed the image scan; the negative control was caught by 7 of 7 stages; the
   test job reported 280 passed.
+- The second run, after the repository became public, uploaded the results of
+  all seven stages to
+  [code scanning](https://github.com/Zacharon/secure-pipeline/security/code-scanning):
+  14 warnings from `gate / sast`, none severe enough to fail the gate.
 
 **Has not happened**
 
@@ -30,8 +37,6 @@ The code it guards is a two-route demo service in this repository
   nothing shows the pipeline starting on its own. The cause is not determined:
   [trigger investigation](docs/github-trigger-investigation.md).
 - No merge has been blocked. The branch rulesets are committed, not applied.
-- The SARIF upload to code scanning was skipped in that run, so only the
-  workflow artifacts are proven.
 
 **Prepared, waiting for the owner**
 
@@ -49,7 +54,7 @@ The code it guards is a two-route demo service in this repository
   and `python -m pytest -q`. Local runs were on Windows without Docker, so the
   image stage is marked NOT RUN LOCALLY there.
 
-There is no status badge: one manual run is not a monitored pipeline.
+There is no status badge: two manual runs are not a monitored pipeline.
 
 This code was written by an AI agent (Claude) under the direction of the
 repository owner. [DIRECTION.md](DIRECTION.md) records the brief, every
@@ -290,12 +295,10 @@ blocks many provider-format secrets before the push instead
 ## The image stage, and what could be checked without Docker
 
 Docker is not installed on the machine this was built on, so the image has
-never been built or scanned there. It has been built and scanned once on a
-GitHub runner, in
-[run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945):
-`gate / image` passed with nothing failing the build
-([log](evidence/github-runs/45018359945/logs/gate-image.txt)). That result is
-for the vulnerability database of 2026-11-22.
+never been built or scanned there. It has been built and scanned on a GitHub
+runner in both runs listed at the top, and `gate / image` passed each time
+([log of the first](evidence/github-runs/45018359945/logs/gate-image.txt)).
+Each result is for the vulnerability database of that day.
 
 Locally, Trivy can pull an image straight from a registry, so the gate was run
 against the two base images named in the `FROM` lines. That is the base image
@@ -321,7 +324,7 @@ So the image stage does fail on a real image with fixable HIGH findings, and
 the pinned base image on its own would not pass. The `Dockerfile` has
 steps aimed at exactly those findings: `apk upgrade` for the OS packages, and
 removing `pip`, `setuptools` and `wheel` after the install. The built image
-passed the same stage in run 45018359945. A newer advisory can turn it red on
+passed the same stage in both GitHub runs. A newer advisory can turn it red on
 a later day, which is the gate doing its job.
 
 Other hardening in the `Dockerfile`: base image pinned by tag and digest,
@@ -524,11 +527,10 @@ nothing to scan is an error, not a pass.
 
 ## Known limits
 
-- One manual run on GitHub, nothing more. No `push`, `pull_request` or
+- Two manual runs on GitHub, nothing more. No `push`, `pull_request` or
   `schedule` run exists ([why is not determined](docs/github-trigger-investigation.md)),
-  so the weekly scan has never happened and the code-scanning upload step has
-  never executed.
-- The built image has been scanned once, on 2026-11-22, in that run.
+  so the weekly scan has never happened on its own.
+- The built image has been scanned only in those two runs.
 - The ruleset is not applied, and has not been accepted by the GitHub API. It
   is validated against GitHub's published schema only.
 - Results depend on the day. Trivy's database changes daily, so a dependency
@@ -557,12 +559,13 @@ nothing to scan is an error, not a pass.
   single path with a counted, visible effect, but it is still a hole of that
   exact shape.
 - GitHub's dependency graph will read `fixtures/insecure/requirements.txt`
-  and may raise Dependabot alerts for it once the repository is public. That
+  and may raise Dependabot alerts for it now that the repository is public. That
   is expected. Dismiss them as "used in tests".
 - The fixture's hardcoded key is random hex with no provider format, chosen
-  so GitHub push protection has nothing to match. The pushes that carried it
-  went through; whether push protection was switched on at the time is not
-  recorded.
+  so GitHub push protection has nothing to match. The repository was pushed
+  with the key in its history and the push was not blocked. Whether push
+  protection was on at that moment was not recorded; it is on for the
+  repository now.
 - The scanner binaries are not updated by Dependabot. They are bumped by hand
   in `security/tools.toml`.
 - The workflow guard reads workflow text. It holds the release workflow to an
