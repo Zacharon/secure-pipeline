@@ -121,9 +121,10 @@ The whole policy is one file, [`security/policy.toml`](security/policy.toml).
 Unknown keys are rejected. A policy that does not fail on CRITICAL, HIGH and
 UNKNOWN, or that lets unfixed vulnerabilities through, is refused, so a typo
 cannot weaken the gate. A deliberate edit still can: a pull request that
-changes the gate is judged by the gate as that pull request leaves it, and
-with one maintainer the owner bypasses code-owner review (see
-[Branch ruleset](#branch-ruleset) and [Known limits](#known-limits)). A HIGH or
+changes the gate is judged by the gate as that pull request leaves it. The
+committed code-owner ruleset defines a recorded bypass for a solo maintainer
+if the ruleset is active (see [Branch ruleset](#branch-ruleset) and
+[Known limits](#known-limits)). A HIGH or
 CRITICAL finding fails the build whatever the scanner's confidence and whether
 or not a fix exists. Outside the one excluded path, `fixtures/insecure` (see
 [Proof that the gate fails](#proof-that-the-gate-fails)), the only way past one
@@ -335,14 +336,16 @@ the container's user id is not 0 and that `/healthz` answers.
 ## Branch ruleset
 
 The gate only blocks merges if GitHub is told the checks are required. Two
-rulesets target the default branch. GitHub applies every ruleset that targets
+committed ruleset definitions target the default branch. GitHub applies every
+active ruleset that targets
 a branch, and a bypass actor is granted per ruleset
 ([source](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)),
 so they are split by who may bypass them:
 
 - [`main.json`](.github/rulesets/main.json): pull request required, force
   pushes and branch deletion blocked, and the status checks below required.
-  **No bypass actors.** Nobody, the owner included, merges past a red check.
+  **No bypass actors.** This configuration is intended to block merges
+  when a required check fails, including merges by the owner.
 - [`gate-code-owners.json`](.github/rulesets/gate-code-owners.json): code-owner
   review required, and nothing else. Its one bypass actor is the repository
   admin role with `bypass_mode: "pull_request"`: the admin can bypass it only
@@ -389,32 +392,32 @@ Things to know before running that:
   ([source](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
   On a free account this repository has to be public for the ruleset to be
   enforced.
-- `main.json` has no bypass actors, so the owner cannot push to `main`
-  directly or merge past a failing check. Every change goes through a pull
-  request with green checks.
+- The committed `main.json` lists no bypass actors. When active as written,
+  it is intended to require a pull request with passing checks for every
+  change to `main`.
 - `required_approving_review_count` is 0. GitHub does not let a pull
   request's author approve it
   ([source](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)),
   so for a solo maintainer one required approval would block every merge.
-- `gate-code-owners.json` requires code-owner review, and
+- The committed `gate-code-owners.json` configures code-owner review, and
   [`.github/CODEOWNERS`](.github/CODEOWNERS) owns the workflow, `gate/`,
   `security/`, `scripts/`, the requirements files, the fixture and `tests/`.
-  A change to those needs the code owner's approval
+  When the ruleset is active, a change to those paths requires code-owner approval
   ([source](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)),
-  and an author cannot approve their own pull request. With one maintainer,
-  **the owner can bypass code-owner review on gate changes through a recorded
-  pull request merge.** Each such merge is an audit record, not a second
-  person's review. The status checks in `main.json` still apply to it.
-  Pull requests that only touch `app/`, the `Dockerfile` or the docs never
-  need the bypass.
+  and an author cannot approve their own pull request. The committed setup
+  is designed to let the owner bypass code-owner review on gate changes through
+  a recorded pull request merge while retaining the checks in `main.json`.
+  One maintainer can use the recorded merge as an audit entry. Verify the
+  bypass and the separate checks against active rules before relying on them.
 - The admin role's id, `5`, is not in GitHub's documentation. It is the value
   used for that role in public ruleset exports (for example
   [Azure/azure-sdk-tools](https://github.com/Azure/azure-sdk-tools/blob/main/eng/branch-rulesets/require-codeowner-approval.json)).
   Check the stored bypass actor after applying.
 - When a pull request edits those paths, the `gate / policy` job says so in
   its summary (`scripts/gate_changes.py`).
-- Each check is tied to the GitHub Actions app (`integration_id` 15368), so a
-  different app cannot satisfy it by posting a status with the same name.
+- The committed definition ties each check to the GitHub Actions app
+  (`integration_id` 15368) to prevent another app from satisfying it with a
+  same-named status when the ruleset is active.
 
 Drift between these files is checked, not assumed. The `policy` stage and
 `tests/test_workflow_and_ruleset.py` fail if `main.json` names a check the
@@ -433,6 +436,9 @@ admin access can edit or disable it in the settings, and nothing here would
 notice. Comparing the live rulesets with these files
 (`gh api repos/OWNER/REPO/rulesets`) is listed under next steps; it needs a
 token with admin read access, which a workflow does not have by default.
+
+[How the reports are made](ARCHITECTURE.md) says which module owns which part of
+the output.
 
 ## Supply chain of the pipeline itself
 
@@ -478,9 +484,9 @@ intended. To take the bump:
    (`gh api repos/OWNER/ACTION/git/ref/tags/vX.Y.Z`).
 2. In the same pull request, put the new SHA in `ALLOWED_ACTIONS` and in any
    test that names the old one (`grep -rn OLD_SHA tests gate`).
-3. The pull request now touches `gate/`, so it needs code-owner review
-   (or, for a solo owner, the recorded bypass described under
-   [Branch ruleset](#branch-ruleset)).
+3. For a change to `gate/`, check which code-owner rules apply on GitHub.
+   If the committed ruleset is active, follow the review or recorded bypass
+   described under [Branch ruleset](#branch-ruleset).
 
 SARIF upload was designed for a **public** repository, where code scanning is
 free. On a private repository code scanning needs GitHub Code Security, so the
@@ -540,20 +546,18 @@ nothing to scan is an error, not a pass.
 - **A pull request is judged by its own edited gate.** The workflow, `gate/`,
   the policy, the exception register, the scanner pins and the tests are all
   read from the branch under review. A pull request that weakens the gate
-  gets checks from the weakened gate, and they can be green. Code-owner
-  review on those paths is the control for that, not the checks. With one
-  maintainer there is no second reviewer: the owner bypasses code-owner
-  review by merging the pull request, and the record of that bypass is the
-  whole control (see [Branch ruleset](#branch-ruleset)).
+  gets checks from the weakened gate, and they can be green. The committed
+  code-owner ruleset is designed to add review of those paths when active.
+  With one maintainer, the configured bypass would record the merge without
+  adding a second reviewer (see [Branch ruleset](#branch-ruleset)).
 - Vulnerabilities with no published fix fail the build. Accepting one means a
   dated entry in `security/exceptions.toml`, renewed at least every 90 days.
   A vulnerability with no fix can keep a build red for a long time; that is
   the cost of not letting one through silently.
 - The live rulesets can drift from `.github/rulesets/` once applied. Nothing
   here checks them.
-- That a bypass on `gate-code-owners.json` leaves `main.json` fully enforced
-  follows from GitHub's description (rulesets are aggregated, bypass is
-  granted per ruleset). It has not been observed, because nothing is applied.
+- Whether `main.json` remains enforced during a `gate-code-owners.json`
+  bypass is unverified here.
 - `fixtures/insecure` is excluded from the main gate. Anything put there is
   only looked at by the control, which wants it to be bad. The exclusion is a
   single path with a counted, visible effect, but it is still a hole of that
@@ -573,9 +577,8 @@ nothing to scan is an error, not a pass.
   allowlist (exact gate command, exact setup commands, pinned actions with
   listed inputs, exact token scopes, the image job's smoke test, no `shell`,
   `defaults`, `continue-on-error` or conditional gate step), but it cannot see
-  what a command does at run time. Its real
-  backstop is code-owner review of `.github/`, and of `gate/`, where the
-  allowlist itself lives.
+  what a command does at run time. The committed ruleset is designed to add
+  code-owner review of `.github/` and `gate/`, where the allowlist lives.
 - The CODEOWNERS check understands a deliberately small subset: literal path
   segments, `*` inside a segment, `**` as a whole segment, and a leading or
   trailing slash. Any other line (an escape, `?`, `[ ]`, `!`, `**` inside a

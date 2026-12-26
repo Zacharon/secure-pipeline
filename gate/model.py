@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 
 # Stage statuses.
-PASS = "PASS"
+PASS = "PASS"  # noqa: S105  (a stage status, not a password)
 FAIL = "FAIL"
 ERROR = "ERROR"
 NOT_RUN = "NOT RUN"
@@ -15,6 +15,11 @@ GATING = "gating"  # fails the build
 BELOW_THRESHOLD = "below-threshold"  # reported only
 EXCEPTED = "excepted"  # matched a valid entry in exceptions.toml
 PATH_EXCLUDED = "path-excluded"  # under a scan.path_exclusions path
+
+
+def public(result: dict) -> dict:
+    """Drop the in-memory objects so the result can be written as JSON."""
+    return {key: value for key, value in result.items() if not key.startswith("_")}
 
 
 @dataclass
