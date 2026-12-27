@@ -1,0 +1,5 @@
+$ gh pr merge 2 --repo Zacharon/secure-pipeline --merge
+X Pull request Zacharon/secure-pipeline#2 is not mergeable: the base branch policy prohibits the merge.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+exit code 1

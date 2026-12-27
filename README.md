@@ -1,52 +1,66 @@
 # secure-pipeline
 
-A GitHub Actions pipeline built to block a merge when a security scan finds a
-HIGH or CRITICAL issue, and to prove that the scanner gate itself still fails
-when it should: the same gate is pointed at a deliberately insecure tree and
-has to fail there, stage by stage, before it is allowed to say the real code is
-clean.
+A GitHub Actions pipeline that blocks a merge when a security scan finds a HIGH
+or CRITICAL issue, and proves that the scanner gate itself still fails when it
+should: the same gate is pointed at a deliberately insecure tree and has to fail
+there, stage by stage, before it is allowed to say the real code is clean.
 
 The code it guards is a two-route demo service in this repository
 (`app/server.py`). It does not guard the separate `secure-app` project.
 
 ## Proof
 
+**GitHub refused a merge because the checks failed**
+
+On 2026-12-26 [pull request #2](https://github.com/Zacharon/secure-pipeline/pull/2)
+moved one dependency to a release with two published vulnerabilities.
+`gate / sca` found them in the requirements, `gate / image` found them again in
+the built image, and GitHub answered the merge command with:
+
+> Pull request Zacharon/secure-pipeline#2 is not mergeable: the base branch
+> policy prohibits the merge.
+
+The rule has no bypass, not even for the owner. The pull request was made for
+this test. The refused command, the checks, the logs and the rule as GitHub
+stores it are in [`evidence/merge-block/`](evidence/merge-block/).
+
 **Has run on GitHub**
 
-- Twice, started by hand (`workflow_dispatch`) both times:
+- **By itself, on pull requests.** The first was
+  [run 52023592851](https://github.com/Zacharon/secure-pipeline/actions/runs/52023592851)
+  on 2026-12-26. All 9 jobs passed: `gate / policy`, `gate / workflow`,
+  `gate / secrets`, `gate / sast`, `gate / sca`, `gate / iac`, `gate / image`,
+  `negative control` and `tests`. The image was built, ran as uid 10001,
+  answered `/healthz` and passed the image scan; the negative control was caught
+  by 7 of 7 stages; the test job reported 333 passed.
+- **Twice before that, started by hand:**
   [run 45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945)
   on 2026-11-22 at commit `500daea`, and
   [run 51274781979](https://github.com/Zacharon/secure-pipeline/actions/runs/51274781979)
-  on 2026-12-23 at commit `4becb81`. Both concluded `success` with 9 jobs:
-  `gate / policy`, `gate / workflow`, `gate / secrets`, `gate / sast`,
-  `gate / sca`, `gate / iac`, `gate / image`, `negative control` and `tests`.
-  The job list and full logs of the first are kept in
+  on 2026-12-23 at commit `4becb81`. The same 9 jobs passed both times. The job
+  list and full logs of the first are kept in
   [`evidence/github-runs/45018359945/`](evidence/github-runs/45018359945/),
   because GitHub deletes logs after about 90 days.
-- In the first run the image was built, ran as uid 10001, answered `/healthz` and
-  passed the image scan; the negative control was caught by 7 of 7 stages; the
-  test job reported 280 passed.
-- The second run, after the repository became public, uploaded the results of
-  all seven stages to
-  [code scanning](https://github.com/Zacharon/secure-pipeline/security/code-scanning):
-  14 warnings from `gate / sast`, none severe enough to fail the gate.
+- Since the repository became public, runs upload the results of all seven
+  stages to
+  [code scanning](https://github.com/Zacharon/secure-pipeline/security/code-scanning).
+  The run of 2026-12-23 uploaded 14 warnings from `gate / sast`, none severe
+  enough to fail the gate.
 
 **Has not happened**
 
-- No `push`, `pull_request` or `schedule` event has ever produced a run, so
-  nothing shows the pipeline starting on its own. The cause is not determined:
-  [trigger investigation](docs/github-trigger-investigation.md).
-- No merge has been blocked. The branch rulesets are committed, not applied.
+- No push to `main` and no weekly schedule has started a run. The cause is not
+  determined: [trigger investigation](docs/github-trigger-investigation.md).
+- The second rule, code-owner review for changes to the gate itself, is
+  committed and not applied.
 
 **Prepared, waiting for the owner**
 
-- [Live merge block](docs/live-merge-block.md): the commands to apply the
-  ruleset and open a pull request with a vulnerable pin that GitHub should
-  refuse. Rehearsed locally (the `sca` stage fails); not yet run on GitHub.
 - [Signed image and provenance](docs/supply-chain-signing.md): a second
   workflow publishes the image to GHCR, signs it with cosign keyless, attaches
   an SBOM attestation, records build provenance and runs OpenSSF Scorecard.
-  Prepared, not yet run.
+  Not yet run, and switched off on GitHub so that a merge cannot publish by
+  itself.
 
 **Runs locally**
 
@@ -54,7 +68,8 @@ The code it guards is a two-route demo service in this repository
   and `python -m pytest -q`. Local runs were on Windows without Docker, so the
   image stage is marked NOT RUN LOCALLY there.
 
-There is no status badge: two manual runs are not a monitored pipeline.
+There is no status badge: the weekly scan has never started on its own, so this
+is not a monitored pipeline.
 
 This code was written by an AI agent (Claude) under the direction of the
 repository owner. [DIRECTION.md](DIRECTION.md) records the brief, every
@@ -76,9 +91,10 @@ keys, findings fixtures and data in this repository are synthetic.
 - `.github/workflows/security-gate.yml`: the pipeline. One job per control.
 - `.github/workflows/supply-chain.yml`: publish, sign and attest the image,
   and score the repository. Push to `main` or manual only. Prepared, not yet
-  run.
-- `.github/rulesets/`: the two branch rulesets that make those jobs
-  required before a merge. Committed, **not applied**.
+  run, switched off on GitHub.
+- `.github/rulesets/`: two branch rulesets. `main.json` makes those jobs
+  required before a merge and has been **active since 2026-12-26**.
+  `gate-code-owners.json` is committed, not applied.
 
 ## Pipeline
 
@@ -112,7 +128,7 @@ flowchart TD
     req -- no --> block["Merge blocked"]
 ```
 
-The last two boxes depend on the ruleset being applied. See
+The last two boxes are the branch ruleset, active since 2026-12-26. See
 [Branch ruleset](#branch-ruleset).
 
 ## Gate policy
@@ -296,10 +312,12 @@ blocks many provider-format secrets before the push instead
 ## The image stage, and what could be checked without Docker
 
 Docker is not installed on the machine this was built on, so the image has
-never been built or scanned there. It has been built and scanned on a GitHub
-runner in both runs listed at the top, and `gate / image` passed each time
-([log of the first](evidence/github-runs/45018359945/logs/gate-image.txt)).
-Each result is for the vulnerability database of that day.
+never been built or scanned there. It is built and scanned on a GitHub runner.
+In the three runs of the real code listed at the top `gate / image` passed
+([log of the first](evidence/github-runs/45018359945/logs/gate-image.txt)), and
+on the vulnerable pull request it failed
+([log](evidence/merge-block/failed-jobs.log)). Each result is for the
+vulnerability database of that day.
 
 Locally, Trivy can pull an image straight from a registry, so the gate was run
 against the two base images named in the `FROM` lines. That is the base image
@@ -325,7 +343,7 @@ So the image stage does fail on a real image with fixable HIGH findings, and
 the pinned base image on its own would not pass. The `Dockerfile` has
 steps aimed at exactly those findings: `apk upgrade` for the OS packages, and
 removing `pip`, `setuptools` and `wheel` after the install. The built image
-passed the same stage in both GitHub runs. A newer advisory can turn it red on
+passed the same stage in those three GitHub runs. A newer advisory can turn it red on
 a later day, which is the gate doing its job.
 
 Other hardening in the `Dockerfile`: base image pinned by tag and digest,
@@ -344,8 +362,8 @@ so they are split by who may bypass them:
 
 - [`main.json`](.github/rulesets/main.json): pull request required, force
   pushes and branch deletion blocked, and the status checks below required.
-  **No bypass actors.** This configuration is intended to block merges
-  when a required check fails, including merges by the owner.
+  **No bypass actors.** It blocks a merge when a required check fails, the
+  owner's included ([a refused merge](evidence/merge-block/)).
 - [`gate-code-owners.json`](.github/rulesets/gate-code-owners.json): code-owner
   review required, and nothing else. Its one bypass actor is the repository
   admin role with `bypass_mode: "pull_request"`: the admin can bypass it only
@@ -368,9 +386,11 @@ Required status checks (generated from `main.json` and the workflow):
 | `tests` | `.github/workflows/security-gate.yml` |
 <!-- END GENERATED: required-checks -->
 
-**The rulesets are committed but NOT applied.** Applying them changes
-repository settings, which is the owner's call. The order for a first apply,
-with the checks to make between steps, is in the
+**`main.json` has been active since 2026-12-26. `gate-code-owners.json` is NOT
+applied.** Applying a ruleset changes repository settings, which is the owner's
+call. On the day it was applied, [the rule GitHub stores](evidence/merge-block/ruleset-live.json)
+matched `main.json`, apart from fields GitHub adds itself. The order for a first
+apply, with the checks to make between steps, is in the
 [merge-block runbook](docs/live-merge-block.md). From the repository root, one
 request per file:
 
@@ -392,9 +412,8 @@ Things to know before running that:
   ([source](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)).
   On a free account this repository has to be public for the ruleset to be
   enforced.
-- The committed `main.json` lists no bypass actors. When active as written,
-  it is intended to require a pull request with passing checks for every
-  change to `main`.
+- `main.json` lists no bypass actors. Every change to `main` needs a pull
+  request with passing checks, the owner's too.
 - `required_approving_review_count` is 0. GitHub does not let a pull
   request's author approve it
   ([source](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)),
@@ -431,9 +450,9 @@ OpenAPI description by `scripts/fetch_ruleset_schema.py`); if
 other than `pull_request`, or gains any other rule (its bypass would then
 reach that rule too); or if a file the gate reads loses its code owner.
 
-What is not checked: the live ruleset on GitHub. Once applied, anyone with
-admin access can edit or disable it in the settings, and nothing here would
-notice. Comparing the live rulesets with these files
+What is not checked: the live ruleset on GitHub. Anyone with admin access can
+edit or disable it in the settings, and nothing here would notice. Comparing the
+live rulesets with these files
 (`gh api repos/OWNER/REPO/rulesets`) is listed under next steps; it needs a
 token with admin read access, which a workflow does not have by default.
 
@@ -459,7 +478,7 @@ the output.
   `security-events: write`. `packages`, `id-token` and `attestations` write
   exist on one job only, `publish signed image`, which never runs on a pull
   request. Checkout does not persist credentials.
-- **The published image** (prepared, not yet run). It is gated before it is
+- **The published image** (prepared, nothing published yet). It is gated before it is
   pushed, signed and attested by digest, and verified in the same run
   ([how to verify it yourself](docs/supply-chain-signing.md)). cosign is
   installed the same way as the scanners, from a pinned release with a
@@ -533,12 +552,12 @@ nothing to scan is an error, not a pass.
 
 ## Known limits
 
-- Two manual runs on GitHub, nothing more. No `push`, `pull_request` or
-  `schedule` run exists ([why is not determined](docs/github-trigger-investigation.md)),
-  so the weekly scan has never happened on its own.
-- The built image has been scanned only in those two runs.
-- The ruleset is not applied, and has not been accepted by the GitHub API. It
-  is validated against GitHub's published schema only.
+- No push to `main` and no schedule has started a run
+  ([why is not determined](docs/github-trigger-investigation.md)), so the weekly
+  scan has never happened on its own.
+- The built image has been scanned only in the GitHub runs listed at the top.
+- `gate-code-owners.json` is not applied, and has not been accepted by the
+  GitHub API. It is validated against GitHub's published schema only.
 - Results depend on the day. Trivy's database changes daily, so a dependency
   that passes today can fail next week with no code change. The weekly
   scheduled run exists for that. The committed reports show the database as
@@ -554,8 +573,8 @@ nothing to scan is an error, not a pass.
   dated entry in `security/exceptions.toml`, renewed at least every 90 days.
   A vulnerability with no fix can keep a build red for a long time; that is
   the cost of not letting one through silently.
-- The live rulesets can drift from `.github/rulesets/` once applied. Nothing
-  here checks them.
+- The live ruleset can drift from `.github/rulesets/main.json`. They were
+  compared by hand on 2026-12-26; nothing here repeats that.
 - Whether `main.json` remains enforced during a `gate-code-owners.json`
   bypass is unverified here.
 - `fixtures/insecure` is excluded from the main gate. Anything put there is
@@ -595,19 +614,14 @@ nothing to scan is an error, not a pass.
 
 ## What I would do next
 
-1. Get an event trigger to fire: confirm that a push and a pull request start
-   the workflow ([steps](docs/github-trigger-investigation.md)).
-2. Apply the ruleset, then open a pull request that adds a vulnerable pin and
-   link the blocked merge here as the end-to-end proof. It only counts if the
-   required job ran and failed: a required check that never starts also blocks
-   a pull request and proves nothing.
-3. Fetch the live rulesets with `gh api repos/OWNER/REPO/rulesets/ID` and
-   compare them with the committed files, by hand at first, then as a scheduled
-   job once there is a token to give it.
-4. Add a second code owner, so gate changes get a review instead of a
-   recorded bypass.
-5. Cache the Trivy database between jobs, since several jobs each download it.
-6. Run the supply-chain workflow once and keep the verification output.
+1. Confirm that a push to `main` and the weekly schedule start the workflow
+   ([steps](docs/github-trigger-investigation.md)). Pull requests do.
+2. Add a second code owner and apply `gate-code-owners.json`, so gate changes get
+   a review instead of a recorded bypass.
+3. Compare the live ruleset with the committed file in a scheduled job, once
+   there is a token to give it.
+4. Cache the Trivy database between jobs, since several jobs each download it.
+5. Run the supply-chain workflow once and keep the verification output.
 
 ## License
 

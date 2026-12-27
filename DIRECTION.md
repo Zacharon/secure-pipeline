@@ -677,24 +677,29 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 
 ### What GitHub has run
 
-Checked on 2026-12-10. One run exists:
-[45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945),
-`workflow_dispatch` on 2026-11-22 at commit `500daea`, conclusion `success`,
-with 9 jobs: `gate / policy`, `gate / workflow`, `gate / secrets`,
-`gate / sast`, `gate / sca`, `gate / iac`, `gate / image`, `negative control`
-and `tests`. Record: [`evidence/github-runs/45018359945/`](evidence/github-runs/45018359945/).
-It covers the workflow on a runner, the image build, smoke test and scan, the
-SBOM and SARIF artifacts, and the test suite on Ubuntu. The code-scanning
-upload step was skipped in it.
+Checked on 2026-12-26. Every run has the same 9 jobs: `gate / policy`,
+`gate / workflow`, `gate / secrets`, `gate / sast`, `gate / sca`,
+`gate / iac`, `gate / image`, `negative control` and `tests`.
 
-No `push`, `pull_request` or `schedule` run has ever been created; the cause
-is not determined
-([trigger investigation](docs/github-trigger-investigation.md)).
+| Run | Started by | Commit | Result |
+|---|---|---|---|
+| [45018359945](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945), 2026-11-22 | hand | `500daea` | all 9 passed ([record](evidence/github-runs/45018359945/)) |
+| [51274781979](https://github.com/Zacharon/secure-pipeline/actions/runs/51274781979), 2026-12-23 | hand | `4becb81` | all 9 passed, first upload to code scanning |
+| [52023592851](https://github.com/Zacharon/secure-pipeline/actions/runs/52023592851), 2026-12-26 | pull request #1 | `638a45f` | all 9 passed |
+| [52024848825](https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825), 2026-12-26 | pull request #2, the vulnerable pin | `b7ac20d` | `gate / sca`, `gate / image` and `tests` failed, 6 passed ([record](evidence/merge-block/)) |
 
-Not observed on GitHub, and stated as such in the README: the ruleset being
-accepted and enforced, any blocked merge, code-owner review blocking a gate
-change, the `gate_changes.py` summary on a real pull request, code-scanning
-upload, and whether a live ruleset matches the committed one.
+They cover the workflow on a runner, the image build, smoke test and scan, the
+SBOM and SARIF artifacts, the code-scanning upload and the test suite on Ubuntu.
+
+`main.json` was applied on 2026-12-26. GitHub accepted it, and the rule it
+stores matches the file apart from fields GitHub adds itself. With it active,
+GitHub refused to merge pull request #2 ([record](evidence/merge-block/)).
+
+No push to `main` and no schedule has started a run; the cause is not
+determined ([trigger investigation](docs/github-trigger-investigation.md)).
+
+Not observed on GitHub: `gate-code-owners.json` being accepted and enforced,
+code-owner review blocking a gate change, and a run of `supply-chain.yml`.
 
 ## 6. Out of scope
 

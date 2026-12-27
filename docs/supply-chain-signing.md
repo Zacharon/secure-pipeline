@@ -1,10 +1,11 @@
 # Signed image and provenance
 
 **Status: prepared, not yet run.** `.github/workflows/supply-chain.yml` has
-never run on GitHub. No image has been published, signed or attested, and no
-Scorecard result exists. The commands below are written from the tools'
-documentation and the pinned binaries' help text; none has been run against a
-published image.
+never run on GitHub, and it has been switched off there since 2026-12-26, so
+that a merge into `main` cannot publish an image by itself. No image has been
+published, signed or attested, and no Scorecard result exists. The commands below
+are written from the tools' documentation and the pinned binaries' help text;
+none has been run against a published image.
 
 ## What a run does
 
@@ -20,29 +21,26 @@ An image that fails the gate stops the job before the login and the push.
 
 ## Before the first run
 
-Read these first, because merging to `main` can start the publish.
+Read these first, because once the workflow is switched on, merging to `main`
+can start the publish.
 
 1. **Publishing is public and permanent in part.** Keyless signing writes an
    entry to Sigstore's public transparency log (Rekor) naming this repository,
    workflow and ref. It cannot be removed.
-2. **It starts by itself if push triggers work.** Merging into `main` is a
-   push. So far no push has ever started a run here
-   ([trigger investigation](github-trigger-investigation.md)); if that changes,
-   the merge publishes.
-3. **To publish only when you choose,** put `[skip ci]` in the merge commit
-   subject (the command is in [live-merge-block.md](live-merge-block.md)).
-   GitHub then starts no `push` run for that commit, and you dispatch the
-   workflow yourself when ready. Later merges to `main` publish again unless
-   the workflow is disabled in the Actions tab.
+2. **Switched on, it can start by itself.** Merging into `main` is a push, and
+   each push would publish again. Whether pushes start runs here is recorded in
+   the [trigger investigation](github-trigger-investigation.md).
+3. **To publish only when you choose,** switch the workflow on, start it by hand,
+   and switch it off again when it has finished (commands below).
 
 ## First run
 
-If the merge did not start it:
-
 ```
+gh workflow enable supply-chain.yml --repo Zacharon/secure-pipeline
 gh workflow run supply-chain.yml --repo Zacharon/secure-pipeline --ref main
 gh run list --repo Zacharon/secure-pipeline --workflow supply-chain.yml
 gh run watch RUN_ID --repo Zacharon/secure-pipeline
+gh workflow disable supply-chain.yml --repo Zacharon/secure-pipeline
 ```
 
 The run summary ends with a line `published ghcr.io/zacharon/secure-pipeline@sha256:...`.
@@ -100,7 +98,7 @@ gh run view RUN_ID --repo Zacharon/secure-pipeline --log > evidence/supply-chain
 
 - The publish job does not wait for the `security-gate` workflow. It runs the
   image stage itself; the other stages are enforced only by the ruleset on
-  `main`, once applied.
+  `main`.
 - A signature says which workflow built the image. It does not say the image
   has no vulnerabilities, and an advisory published later does not remove it.
 - The image is not reproducible: `apk upgrade` takes whatever fixes exist on

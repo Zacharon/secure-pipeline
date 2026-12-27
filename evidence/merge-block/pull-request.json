@@ -1,0 +1,169 @@
+{
+  "headRefOid": "b7ac20dda9a8225b16199941afaa21c74f596ca8",
+  "mergeStateStatus": "BLOCKED",
+  "mergeable": "MERGEABLE",
+  "number": 2,
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:50Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365840",
+      "name": "gate / policy",
+      "startedAt": "2026-12-26T23:27:31Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:51Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365803",
+      "name": "gate / workflow",
+      "startedAt": "2026-12-26T23:27:32Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:52Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365787",
+      "name": "gate / secrets",
+      "startedAt": "2026-12-26T23:27:31Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:59Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365791",
+      "name": "gate / sast",
+      "startedAt": "2026-12-26T23:27:35Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:54Z",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365937",
+      "name": "gate / sca",
+      "startedAt": "2026-12-26T23:27:31Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:28:06Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365800",
+      "name": "gate / iac",
+      "startedAt": "2026-12-26T23:27:42Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:28:28Z",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365967",
+      "name": "gate / image",
+      "startedAt": "2026-12-26T23:27:42Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:58Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365576",
+      "name": "negative control",
+      "startedAt": "2026-12-26T23:27:31Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:55Z",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/job/160857365873",
+      "name": "tests",
+      "startedAt": "2026-12-26T23:27:30Z",
+      "status": "COMPLETED",
+      "workflowName": "security-gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:59Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857551216",
+      "name": "security-gate/iac",
+      "startedAt": "2026-12-26T23:27:57Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:28:23Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857684391",
+      "name": "security-gate/image",
+      "startedAt": "2026-12-26T23:28:20Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:44Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857464151",
+      "name": "security-gate/policy",
+      "startedAt": "2026-12-26T23:27:42Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:51Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857508187",
+      "name": "security-gate/sast",
+      "startedAt": "2026-12-26T23:27:50Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:48Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857490462",
+      "name": "security-gate/sca",
+      "startedAt": "2026-12-26T23:27:47Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:47Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857477831",
+      "name": "security-gate/secrets",
+      "startedAt": "2026-12-26T23:27:45Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-26T23:27:44Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/Zacharon/secure-pipeline/runs/160857465301",
+      "name": "security-gate/workflow",
+      "startedAt": "2026-12-26T23:27:42Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    }
+  ],
+  "url": "https://github.com/Zacharon/secure-pipeline/pull/2"
+}

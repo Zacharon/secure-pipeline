@@ -1,15 +1,24 @@
-# Why no push, pull request or scheduled run exists
+# Which events start the pipeline
 
-Checked on 2026-12-10 from the GitHub REST API. Nothing was changed on GitHub.
+| Event | What has been seen |
+| --- | --- |
+| Pull request | Works since 2026-12-26: [run 52023592851](https://github.com/Zacharon/secure-pipeline/actions/runs/52023592851) for pull request #1, [run 52024848825](https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825) for pull request #2. |
+| Push to `main` | Not seen. The merge of pull request #1 carried `[skip ci]`, so it was no test. |
+| Weekly schedule | Not seen. |
 
-## Finding
+What changed is not known. The triggers in the workflow file are the ones it had
+on 2026-11-22. The rest of this page is the record of the earlier checks.
+
+## First check, 2026-12-10
+
+Read from the GitHub REST API. Nothing was changed on GitHub.
 
 `security-gate.yml` had run once, [by hand](https://github.com/Zacharon/secure-pipeline/actions/runs/45018359945).
 No `push`, `pull_request` or `schedule` run exists. The cause is **not determined**.
 
 Pushes: `main` was pushed on 2026-11-22 08:17 UTC (500daea), after the workflow was registered at 07:31 UTC. No run was created from it.
 
-## Ruled out
+### Ruled out
 
 | Possible cause | What was seen |
 | --- | --- |
@@ -31,17 +40,16 @@ correlation, not an explanation.
 - On 2026-12-23 the workflow was started by hand again and passed
   ([run 51274781979](https://github.com/Zacharon/secure-pipeline/actions/runs/51274781979)).
   That day pull requests and pushes started runs in `cloud-baseline`, `secure-app` and
-  `soc2-evidence-map`, where earlier pushes had not. Nothing has been pushed here since,
-  so whether this repository works now is unknown.
+  `soc2-evidence-map`, where earlier pushes had not. Nothing had been pushed here since.
+- Later on 2026-12-26 pull request #1 was opened, and its run started three seconds after it.
 
-## Next steps for the owner, in order
+## Next steps, in order
 
-1. Open the repository's Actions tab and read any banner there.
-2. Push a branch and open a pull request (the planned upgrade does this anyway). Wait a few
-   minutes, then check the pull request's Checks tab.
-3. If no run appears, switch the workflow off and on again
-   (Actions tab, the workflow, the menu, Disable workflow, then Enable workflow), then push again.
-4. If there is still no run, ask GitHub Support, quoting the run above and the push times.
+1. Merge a pull request without `[skip ci]` and look for a `push` run on `main`.
+2. On a Monday after 06:17 UTC, look for a `schedule` run.
+3. If one of them is missing, switch the workflow off and on again
+   (Actions tab, the workflow, the menu, Disable workflow, then Enable workflow) and repeat.
+4. If it is still missing, ask GitHub Support, quoting the runs above and the push times.
 
 A ruleset that requires a check which never starts also blocks a pull request. Such a block
 proves nothing about the gate. Count a merge block only when the required job ran and failed.
