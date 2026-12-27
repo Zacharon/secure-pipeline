@@ -3,7 +3,7 @@
 | Event | What has been seen |
 | --- | --- |
 | Pull request | Works since 2026-12-26: [run 52023592851](https://github.com/Zacharon/secure-pipeline/actions/runs/52023592851) for pull request #1, [run 52024848825](https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825) for pull request #2. |
-| Push to `main` | Not seen. The merge of pull request #1 carried `[skip ci]`, so it was no test. |
+| Push to `main` | Works since the same evening: [run 52029353138](https://github.com/Zacharon/secure-pipeline/actions/runs/52029353138) for the merge of pull request #3. The merge of pull request #1 carried `[skip ci]`, so it was no test. |
 | Weekly schedule | Not seen. |
 
 What changed is not known. The triggers in the workflow file are the ones it had
@@ -45,11 +45,11 @@ correlation, not an explanation.
 
 ## Next steps, in order
 
-1. Merge a pull request without `[skip ci]` and look for a `push` run on `main`.
-2. On a Monday after 06:17 UTC, look for a `schedule` run.
-3. If one of them is missing, switch the workflow off and on again
-   (Actions tab, the workflow, the menu, Disable workflow, then Enable workflow) and repeat.
-4. If it is still missing, ask GitHub Support, quoting the runs above and the push times.
+1. On a Monday after 06:17 UTC, look for a `schedule` run.
+2. If there is none, switch the workflow off and on again
+   (Actions tab, the workflow, the menu, Disable workflow, then Enable workflow) and wait
+   for the next Monday.
+3. If there is still none, ask GitHub Support, quoting the runs above.
 
 A ruleset that requires a check which never starts also blocks a pull request. Such a block
 proves nothing about the gate. Count a merge block only when the required job ran and failed.

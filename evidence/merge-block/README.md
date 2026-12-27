@@ -11,6 +11,8 @@ this test. It takes the demo service's one dependency, `waitress`, from 3.0.2 ba
 | 23:27 | The pull request was opened. GitHub started [run 52024848825](https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825) by itself. |
 | 23:28 | Three required checks had failed and six had passed. GitHub marked the pull request `BLOCKED`. |
 | 23:29 | The repository's owner tried to merge it. GitHub refused. |
+| 00:07 | The counter-test: [pull request #3](https://github.com/Zacharon/secure-pipeline/pull/3), with all nine checks green, merged under the same rule. |
+| 00:11 | Pull request #2 was closed without merging. |
 
 The refused command, word for word ([`merge-refused.txt`](merge-refused.txt)):
 
