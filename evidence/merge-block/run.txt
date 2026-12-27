@@ -1,0 +1,73 @@
+X pr/vulnerable-pin-demo security-gate Zacharon/secure-pipeline#2 · 52024848825
+Triggered via pull_request about 3 minutes ago
+
+JOBS
+✓ negative control in 27s (ID 160857365576)
+✓ gate / secrets in 21s (ID 160857365787)
+✓ gate / sast in 24s (ID 160857365791)
+✓ gate / iac in 24s (ID 160857365800)
+✓ gate / workflow in 19s (ID 160857365803)
+✓ gate / policy in 19s (ID 160857365840)
+X tests in 25s (ID 160857365873)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Install Python dependencies (hash-checked)
+  ✓ Install the pinned scanners (SHA-256 verified)
+  X Run the tests
+  - Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+X gate / sca in 23s (ID 160857365937)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Install Python dependencies (hash-checked)
+  ✓ Install the pinned scanner (SHA-256 verified)
+  X Run the gate
+  - Note changes to the gate itself
+  ✓ Keep the SARIF report as an artifact
+  ✓ Upload SARIF to code scanning (public repository only)
+  ✓ Post Upload SARIF to code scanning (public repository only)
+  - Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+X gate / image in 46s (ID 160857365967)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Install Python dependencies (hash-checked)
+  ✓ Install the pinned scanner (SHA-256 verified)
+  ✓ Build the image
+  ✓ Check the container runs as a non-root user and answers /healthz
+  ✓ Write the SBOM (CycloneDX)
+  X Run the gate on the image
+  ✓ Keep the SBOM and the SARIF report as artifacts
+  ✓ Upload SARIF to code scanning (public repository only)
+  ✓ Post Upload SARIF to code scanning (public repository only)
+  - Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+
+ANNOTATIONS
+X Process completed with exit code 1.
+tests: .github#116
+
+X Process completed with exit code 1.
+gate / sca: .github#34
+
+X Process completed with exit code 1.
+gate / image: .github#33
+
+
+ARTIFACTS
+image-sbom-and-sarif
+sarif-workflow
+sarif-sast
+sarif-iac
+sarif-sca
+sarif-secrets
+sarif-policy
+
+To see what failed, try: gh run view 52024848825 --log-failed
+View this run on GitHub: https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825

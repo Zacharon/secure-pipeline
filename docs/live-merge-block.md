@@ -1,13 +1,16 @@
 # Live merge block: the owner's runbook
 
-**Status: prepared, not yet run.** No ruleset is applied, nothing has been
-pushed and no pull request exists for this demo.
+**Status: done on 2026-12-26.** GitHub refused to merge
+[pull request #2](https://github.com/Zacharon/secure-pipeline/pull/2), and the
+[record](../evidence/merge-block/) is kept here. `main.json` stays active.
+`gate-code-owners.json` (step 6) is not applied. The steps below stay as the way
+to repeat the test.
 
 The goal is one piece of evidence: a pull request that GitHub refuses to merge
 because a required security check **ran and failed**. A required check that
 never starts also blocks a pull request, and such a block proves nothing about
-the gate. This matters here, because no `push` or `pull_request` event has yet
-started a run in this repository
+the gate. This mattered here, because until that day no `push` or
+`pull_request` event had started a run in this repository
 ([trigger investigation](github-trigger-investigation.md)).
 
 The code under test is the two-route demo service in this repository, not
@@ -23,8 +26,9 @@ The code under test is the two-route demo service in this repository, not
   `gate / sca`, `gate / iac`, `gate / image`, `negative control`, `tests`.
   The `supply-chain` jobs are deliberately not in the list: they never run on a
   pull request, and the `policy` stage fails if one is added.
-- Local branch `pr/vulnerable-pin-demo`: one commit that pins `waitress==2.1.2`
-  with that release's hashes. It must never reach `main`.
+- Branch `pr/vulnerable-pin-demo`: one commit that pins `waitress==2.1.2`
+  with that release's hashes. It must never reach `main`. The commit is kept in
+  [pull request #2](https://github.com/Zacharon/secure-pipeline/pull/2).
 - [`demo-pr-body.md`](demo-pr-body.md): the pull request text.
 
 ## Order, and why
@@ -130,8 +134,6 @@ gh run view $RUN --repo $REPO > $OUT/run.txt
 gh run view $RUN --repo $REPO --log-failed > $OUT/failed-jobs.log
 ```
 
-Take a screenshot of the merge box into the same folder.
-
 A refused merge command is the strongest record. This only tries it when
 GitHub already says blocked and `gate / sca` has failed. Never add `--admin`.
 
@@ -206,4 +208,5 @@ FAILED tests/test_negative_control.py::test_every_stage_passes_on_this_repositor
 ```
 
 `gate / image` was not run: there is no Docker on that machine. That it fails
-on this branch is an expectation, because the same package goes into the image.
+on this branch was an expectation, because the same package goes into the image.
+On GitHub it did fail ([record](../evidence/merge-block/)).

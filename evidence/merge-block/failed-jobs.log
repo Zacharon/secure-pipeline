@@ -1,0 +1,995 @@
+tests	Run the tests	2026-12-26T23:27:39.5994886Z ##[group]Run python -P -m pytest -q -c tests/pytest.ini tests
+tests	Run the tests	2026-12-26T23:27:39.5995353Z ^[[36;1mpython -P -m pytest -q -c tests/pytest.ini tests^[[0m
+tests	Run the tests	2026-12-26T23:27:39.6025455Z shell: /usr/bin/bash -e {0}
+tests	Run the tests	2026-12-26T23:27:39.6025597Z env:
+tests	Run the tests	2026-12-26T23:27:39.6025707Z   REQUIRE_SCANNERS: 1
+tests	Run the tests	2026-12-26T23:27:39.6025867Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+tests	Run the tests	2026-12-26T23:27:39.6026106Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+tests	Run the tests	2026-12-26T23:27:39.6026343Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+tests	Run the tests	2026-12-26T23:27:39.6026557Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+tests	Run the tests	2026-12-26T23:27:39.6026776Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+tests	Run the tests	2026-12-26T23:27:39.6026992Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+tests	Run the tests	2026-12-26T23:27:39.6027176Z ##[endgroup]
+tests	Run the tests	2026-12-26T23:27:49.1514667Z ........................................................................ [ 21%]
+tests	Run the tests	2026-12-26T23:27:53.0533250Z .........................FF................F............................ [ 43%]
+tests	Run the tests	2026-12-26T23:27:53.6331987Z ........................................................................ [ 64%]
+tests	Run the tests	2026-12-26T23:27:54.1882179Z ........................................................................ [ 86%]
+tests	Run the tests	2026-12-26T23:27:54.4353948Z .............................................                            [100%]
+tests	Run the tests	2026-12-26T23:27:54.4354422Z =================================== FAILURES ===================================
+tests	Run the tests	2026-12-26T23:27:54.4354762Z _________________________ test_unmodified_copy_passes __________________________
+tests	Run the tests	2026-12-26T23:27:54.4354989Z 
+tests	Run the tests	2026-12-26T23:27:54.4355178Z tree = PosixPath('/tmp/pytest-of-runner/pytest-0/test_unmodified_copy_passes0')
+tests	Run the tests	2026-12-26T23:27:54.4355563Z 
+tests	Run the tests	2026-12-26T23:27:54.4355661Z     @pytest.mark.scanners
+tests	Run the tests	2026-12-26T23:27:54.4355901Z     def test_unmodified_copy_passes(tree):
+tests	Run the tests	2026-12-26T23:27:54.4356070Z         for stage in STAGES:
+tests	Run the tests	2026-12-26T23:27:54.4356300Z >           assert gating(tree, stage) == ("PASS", set()), stage
+tests	Run the tests	2026-12-26T23:27:54.4356572Z E           AssertionError: sca
+tests	Run the tests	2026-12-26T23:27:54.4356843Z E           assert ('FAIL', {'CV...-2024-49769'}) == ('PASS', set())
+tests	Run the tests	2026-12-26T23:27:54.4357105Z E             
+tests	Run the tests	2026-12-26T23:27:54.4357302Z E             At index 0 diff: 'FAIL' != 'PASS'
+tests	Run the tests	2026-12-26T23:27:54.4357532Z E             
+tests	Run the tests	2026-12-26T23:27:54.4357771Z E             Full diff: (-: missing in left side, +: extra in left side)
+tests	Run the tests	2026-12-26T23:27:54.4358066Z E               (
+tests	Run the tests	2026-12-26T23:27:54.4358263Z E             -     'PASS',
+tests	Run the tests	2026-12-26T23:27:54.4358468Z E             -     set(),
+tests	Run the tests	2026-12-26T23:27:54.4358669Z E             +     'FAIL',
+tests	Run the tests	2026-12-26T23:27:54.4358863Z E             +     {
+tests	Run the tests	2026-12-26T23:27:54.4359059Z E             +         'CVE-2024-49768',
+tests	Run the tests	2026-12-26T23:27:54.4359293Z E             +         'CVE-2024-49769',
+tests	Run the tests	2026-12-26T23:27:54.4359513Z E             +     },
+tests	Run the tests	2026-12-26T23:27:54.4359698Z E               )
+tests	Run the tests	2026-12-26T23:27:54.4359810Z 
+tests	Run the tests	2026-12-26T23:27:54.4360239Z tests/test_mutations.py:45: AssertionError
+tests	Run the tests	2026-12-26T23:27:54.4360591Z ______ test_downgrading_the_dependency_to_a_vulnerable_release_fails_sca _______
+tests	Run the tests	2026-12-26T23:27:54.4360857Z 
+tests	Run the tests	2026-12-26T23:27:54.4361066Z tree = PosixPath('/tmp/pytest-of-runner/pytest-0/test_downgrading_the_dependenc0')
+tests	Run the tests	2026-12-26T23:27:54.4361346Z 
+tests	Run the tests	2026-12-26T23:27:54.4361430Z     @pytest.mark.scanners
+tests	Run the tests	2026-12-26T23:27:54.4361739Z     def test_downgrading_the_dependency_to_a_vulnerable_release_fails_sca(tree):
+tests	Run the tests	2026-12-26T23:27:54.4362160Z >       edit(tree / "requirements.txt", "waitress==3.0.2", "waitress==2.1.2")
+tests	Run the tests	2026-12-26T23:27:54.4362651Z 
+tests	Run the tests	2026-12-26T23:27:54.4362743Z tests/test_mutations.py:50: 
+tests	Run the tests	2026-12-26T23:27:54.4363005Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests	Run the tests	2026-12-26T23:27:54.4363203Z 
+tests	Run the tests	2026-12-26T23:27:54.4363460Z path = PosixPath('/tmp/pytest-of-runner/pytest-0/test_downgrading_the_dependenc0/requirements.txt')
+tests	Run the tests	2026-12-26T23:27:54.4363893Z old = 'waitress==3.0.2', new = 'waitress==2.1.2'
+tests	Run the tests	2026-12-26T23:27:54.4364294Z 
+tests	Run the tests	2026-12-26T23:27:54.4364408Z     def edit(path: Path, old: str, new: str) -> None:
+tests	Run the tests	2026-12-26T23:27:54.4364600Z         text = path.read_text(encoding="utf-8")
+tests	Run the tests	2026-12-26T23:27:54.4364833Z >       assert old in text, f"{path.name} no longer contains {old!r}; update this test"
+tests	Run the tests	2026-12-26T23:27:54.4365145Z E       AssertionError: requirements.txt no longer contains 'waitress==3.0.2'; update this test
+tests	Run the tests	2026-12-26T23:27:54.4365968Z E       assert 'waitress==3.0.2' in '# This file was autogenerated by uv via the following command:\n#    uv pip compile requirements.in --generate-hashes...\\\n    --hash=sha256:780a4082c5fbc0fde6a2fcfe5e26e6efc1e8f425730863c04085769781f51eba\n    # via -r requirements.in\n'
+tests	Run the tests	2026-12-26T23:27:54.4366489Z 
+tests	Run the tests	2026-12-26T23:27:54.4366552Z tests/test_mutations.py:38: AssertionError
+tests	Run the tests	2026-12-26T23:27:54.4366765Z _______________ test_every_stage_passes_on_this_repository[sca] ________________
+tests	Run the tests	2026-12-26T23:27:54.4366926Z 
+tests	Run the tests	2026-12-26T23:27:54.4367159Z gate = {'kind': 'gate', 'target': '.', 'policy': {'fail_on': ['CRITICAL', 'HIGH', 'UNKNOWN'], 'path_exclusions': ['fixtures/insecure']}, 'verdict': 'FAIL', ...}
+tests	Run the tests	2026-12-26T23:27:54.4367472Z stage = 'sca'
+tests	Run the tests	2026-12-26T23:27:54.4367537Z 
+tests	Run the tests	2026-12-26T23:27:54.4367598Z     @pytest.mark.scanners
+tests	Run the tests	2026-12-26T23:27:54.4367758Z     @pytest.mark.parametrize("stage", LOCAL_STAGES)
+tests	Run the tests	2026-12-26T23:27:54.4367967Z     def test_every_stage_passes_on_this_repository(gate, stage):
+tests	Run the tests	2026-12-26T23:27:54.4368216Z         result = next(result for result in gate["_results"] if result.stage == stage)
+tests	Run the tests	2026-12-26T23:27:54.4368533Z >       assert result.status == "PASS", [finding.to_dict() for finding in result.gating()] or result.detail
+tests	Run the tests	2026-12-26T23:27:54.4369140Z E       AssertionError: [{'stage': 'sca', 'rule_id': 'CVE-2024-49768', 'title': 'waitress: python-waitress: request processing race condition ...: 'waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion', 'severity': 'HIGH', ...}]
+tests	Run the tests	2026-12-26T23:27:54.4369657Z E       assert 'FAIL' == 'PASS'
+tests	Run the tests	2026-12-26T23:27:54.4369793Z E         
+tests	Run the tests	2026-12-26T23:27:54.4369905Z E         - PASS
+tests	Run the tests	2026-12-26T23:27:54.4370018Z E         + FAIL
+tests	Run the tests	2026-12-26T23:27:54.4370081Z 
+tests	Run the tests	2026-12-26T23:27:54.4370155Z tests/test_negative_control.py:68: AssertionError
+tests	Run the tests	2026-12-26T23:27:54.4370352Z =============================== warnings summary ===============================
+tests	Run the tests	2026-12-26T23:27:54.4370542Z tests/test_bypasses.py:254
+tests	Run the tests	2026-12-26T23:27:54.4370686Z   invalid escape sequence '\g'
+tests	Run the tests	2026-12-26T23:27:54.4370777Z 
+tests	Run the tests	2026-12-26T23:27:54.4370942Z ../../../../../opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/stevedore/extension.py:185
+tests	Run the tests	2026-12-26T23:27:54.4371310Z ../../../../../opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/stevedore/extension.py:185
+tests	Run the tests	2026-12-26T23:27:54.4371663Z ../../../../../opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/stevedore/extension.py:185
+tests	Run the tests	2026-12-26T23:27:54.4372029Z   The verify_requirements argument is now a no-op and is deprecated for removal. Remove the argument from calls.
+tests	Run the tests	2026-12-26T23:27:54.4372351Z 
+tests	Run the tests	2026-12-26T23:27:54.4372483Z -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+tests	Run the tests	2026-12-26T23:27:54.4372728Z =========================== short test summary info ============================
+tests	Run the tests	2026-12-26T23:27:54.4373099Z FAILED tests/test_mutations.py::test_unmodified_copy_passes - AssertionError: sca
+tests	Run the tests	2026-12-26T23:27:54.4373352Z assert ('FAIL', {'CV...-2024-49769'}) == ('PASS', set())
+tests	Run the tests	2026-12-26T23:27:54.4373520Z   
+tests	Run the tests	2026-12-26T23:27:54.4373652Z   At index 0 diff: 'FAIL' != 'PASS'
+tests	Run the tests	2026-12-26T23:27:54.4373919Z   
+tests	Run the tests	2026-12-26T23:27:54.4374066Z   Full diff: (-: missing in left side, +: extra in left side)
+tests	Run the tests	2026-12-26T23:27:54.4374241Z     (
+tests	Run the tests	2026-12-26T23:27:54.4374349Z   -     'PASS',
+tests	Run the tests	2026-12-26T23:27:54.4374464Z   -     set(),
+tests	Run the tests	2026-12-26T23:27:54.4374580Z   +     'FAIL',
+tests	Run the tests	2026-12-26T23:27:54.4374689Z   +     {
+tests	Run the tests	2026-12-26T23:27:54.4374804Z   +         'CVE-2024-49768',
+tests	Run the tests	2026-12-26T23:27:54.4375041Z   +         'CVE-2024-49769',
+tests	Run the tests	2026-12-26T23:27:54.4375168Z   +     },
+tests	Run the tests	2026-12-26T23:27:54.4375402Z     )
+tests	Run the tests	2026-12-26T23:27:54.4375770Z FAILED tests/test_mutations.py::test_downgrading_the_dependency_to_a_vulnerable_release_fails_sca - AssertionError: requirements.txt no longer contains 'waitress==3.0.2'; update this test
+tests	Run the tests	2026-12-26T23:27:54.4376559Z assert 'waitress==3.0.2' in '# This file was autogenerated by uv via the following command:\n#    uv pip compile requirements.in --generate-hashes...\\\n    --hash=sha256:780a4082c5fbc0fde6a2fcfe5e26e6efc1e8f425730863c04085769781f51eba\n    # via -r requirements.in\n'
+tests	Run the tests	2026-12-26T23:27:54.4377597Z FAILED tests/test_negative_control.py::test_every_stage_passes_on_this_repository[sca] - AssertionError: [{'stage': 'sca', 'rule_id': 'CVE-2024-49768', 'title': 'waitress: python-waitress: request processing race condition ...: 'waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion', 'severity': 'HIGH', ...}]
+tests	Run the tests	2026-12-26T23:27:54.4378260Z assert 'FAIL' == 'PASS'
+tests	Run the tests	2026-12-26T23:27:54.4378381Z   
+tests	Run the tests	2026-12-26T23:27:54.4378483Z   - PASS
+tests	Run the tests	2026-12-26T23:27:54.4378590Z   + FAIL
+tests	Run the tests	2026-12-26T23:27:54.4378705Z 3 failed, 330 passed, 4 warnings in 14.48s
+tests	Run the tests	2026-12-26T23:27:54.4807947Z ##[error]Process completed with exit code 1.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5891600Z Current runner version: '2.338.2'
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5921059Z ##[group]Runner Image Provisioner
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5922116Z Hosted Compute Agent
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5922792Z Version: 20261207.648
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5923924Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5924968Z Build Date: 2026-12-07T12:11:09Z
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5925880Z Worker ID: {1c30a963-fa2f-449a-a828-bc6fbb0e9b68}
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5926840Z Region: eastus2
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5927461Z Cloud: Azure
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5928124Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5929299Z ##[group]Operating System
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5929890Z Ubuntu
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5930331Z 26.04.1
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5930753Z LTS
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5931212Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5931696Z ##[group]Runner Image
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5932189Z Image: ubuntu-26.04
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5932720Z Version: 20261214.36.1
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5934028Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5935338Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5936123Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5937228Z ##[group]GITHUB_TOKEN Permissions
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5939069Z Contents: read
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5939665Z Metadata: read
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5940135Z SecurityEvents: write
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5940648Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5942717Z Secret source: Actions
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5943799Z Cache mode: write
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.5944519Z Prepare workflow directory
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.6361862Z Prepare all required actions
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.6402057Z Getting action download info
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:31.8885448Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.0071505Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.1087331Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.1515260Z Download action repository 'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066' (SHA:33d7b85da1a04171e211befe2c739303b9a4c066)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7027822Z Complete job name: gate / sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7841564Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7843359Z with:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7844009Z   persist-credentials: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7844778Z   fetch-depth: 0
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7845476Z   repository: Zacharon/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7852329Z   token: ***
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7853069Z   ssh-strict: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7853734Z   ssh-user: git
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7854380Z   clean: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7855048Z   sparse-checkout-cone-mode: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7855841Z   fetch-tags: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7856542Z   show-progress: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7857213Z   lfs: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7857843Z   submodules: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7858531Z   set-safe-directory: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7859307Z   allow-unsafe-pr-checkout: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7860350Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7860922Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7861532Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.7862155Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8709513Z Syncing repository: Zacharon/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8712567Z ##[group]Getting Git version info
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8714559Z Working directory is '/home/runner/work/secure-pipeline/secure-pipeline'
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8717044Z [command]/usr/bin/git version
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8718251Z git version 2.56.1
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8721810Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8728418Z Temporarily overriding HOME='/home/runner/work/_temp/828338ee-6649-4b48-b7d8-b3767ab15036' before making global git config changes
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8731721Z Adding repository directory to the temporary git global config as a safe directory
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8735162Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secure-pipeline/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8781214Z Deleting the contents of '/home/runner/work/secure-pipeline/secure-pipeline'
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8784170Z ##[group]Determining repository object format
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8786040Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8787169Z ##[group]Initializing the repository
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8789294Z [command]/usr/bin/git init /home/runner/work/secure-pipeline/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8884880Z hint: Using 'master' as the name for the initial branch. This default branch name
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8887250Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8889409Z hint: to use in all of your new repositories, which will suppress this warning,
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8891100Z hint: call:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8891934Z hint:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8893148Z hint: 	git config --global init.defaultBranch <name>
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8894573Z hint:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8895945Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8898225Z hint: 'development'. The just-created branch can be renamed via this command:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8899961Z hint:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8900854Z hint: 	git branch -m <name>
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8901883Z hint:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8903504Z hint: Disable this message with "git config set advice.defaultBranchName false"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8914666Z Initialized empty Git repository in /home/runner/work/secure-pipeline/secure-pipeline/.git/
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8926477Z [command]/usr/bin/git remote add origin https://github.com/Zacharon/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8976438Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8978204Z ##[group]Disabling automatic garbage collection
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.8980050Z [command]/usr/bin/git config --local gc.auto 0
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9016794Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9018056Z ##[group]Setting up auth
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9018883Z Removing SSH command configuration
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9021812Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9057854Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9544844Z Removing HTTP extra header
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9549432Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9579745Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9815795Z Removing includeIf entries pointing to credentials config files
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9819775Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:32.9848851Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0082673Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0115408Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path /home/runner/work/_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0143776Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0174000Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0202499Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0228010Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0229173Z ##[group]Fetching the repository
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.0234357Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +05bf64455ffc0886c6e09c01a0e044718baa6a20:refs/remotes/pull/2/merge
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3228023Z From https://github.com/Zacharon/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3229530Z  * [new branch]      arch/normalize-20261127                  -> origin/arch/normalize-20261127
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3230727Z  * [new branch]      feat/merge-block-ready-20261226          -> origin/feat/merge-block-ready-20261226
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3231717Z  * [new branch]      main                                     -> origin/main
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3232800Z  * [new branch]      pr/vulnerable-pin-demo                   -> origin/pr/vulnerable-pin-demo
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3234185Z  * [new branch]      sprint/20261120-review                   -> origin/sprint/20261120-review
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3235294Z  * [new branch]      sprint/20261122-followup                 -> origin/sprint/20261122-followup
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3236270Z  * [new ref]         05bf64455ffc0886c6e09c01a0e044718baa6a20 -> pull/2/merge
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3238652Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3239287Z ##[group]Determining the checkout info
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3239790Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3240165Z [command]/usr/bin/git sparse-checkout disable
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3285336Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3311421Z ##[group]Checking out the ref
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3315881Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/2/merge
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3416117Z Note: switching to 'refs/remotes/pull/2/merge'.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3416461Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3416792Z You are in 'detached HEAD' state. You can look around, make experimental
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3417481Z changes and commit them, and you can discard any commits you make in this
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3418138Z state without impacting any branches by switching back to a branch.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3418474Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3419008Z If you want to create a new branch to retain commits you create, you may
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3419718Z do so (now or later) by using -c with the switch command. Example:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3420093Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3420368Z   git switch -c <new-branch-name>
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3420662Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3420929Z Or undo this operation with:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3421205Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3421459Z   git switch -
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3421684Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3422044Z Turn off this advice by setting config variable advice.detachedHead to false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3422433Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3423116Z HEAD is now at 05bf644 Merge b7ac20dda9a8225b16199941afaa21c74f596ca8 into 5c13aa88fe191fd84ad3e990ee83d56137d4ef98
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3438710Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3477556Z [command]/usr/bin/git log -1 --format=%H
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3500383Z 05bf64455ffc0886c6e09c01a0e044718baa6a20
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3507730Z ##[group]Removing auth
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3508255Z Removing SSH command configuration
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3510583Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3537579Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3772561Z Removing HTTP extra header
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3775964Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.3803628Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4035752Z Removing includeIf entries pointing to credentials config files
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4038748Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4061877Z includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4062961Z includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4063761Z includeif.gitdir:/github/workspace/.git.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4064484Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4068757Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4089575Z /home/runner/work/_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4100190Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-5901ec0b\-2bdc\-42d0\-b02a\-60718acf9507\.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4133919Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4156341Z /home/runner/work/_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4163541Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-5901ec0b\-2bdc\-42d0\-b02a\-60718acf9507\.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4194245Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4213822Z /github/runner_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4219822Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-5901ec0b\-2bdc\-42d0\-b02a\-60718acf9507\.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4250944Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4271351Z /github/runner_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4278313Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-5901ec0b\-2bdc\-42d0\-b02a\-60718acf9507\.config
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4306896Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4535826Z Removing credentials config '/home/runner/work/_temp/git-credentials-5901ec0b-2bdc-42d0-b02a-60718acf9507.config'
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4544892Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4766090Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4766588Z with:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4766907Z   python-version: 3.11
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4767259Z   check-latest: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4769410Z   token: ***
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4769854Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4770349Z   update-environment: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4770715Z   allow-prereleases: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4771127Z   freethreaded: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4771457Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4771762Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4772074Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.4772385Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.5703762Z ##[group]Installed versions
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.5778711Z Successfully set up CPython (3.11.18)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.5779675Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.5932138Z ##[group]Run python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.5933911Z ^[[36;1mpython -P -m pip install --require-hashes --no-deps -r requirements-dev.txt^[[0m
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6001751Z shell: /usr/bin/bash -e {0}
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6002340Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6002997Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6003514Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6004331Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6005462Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6006524Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6007334Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6008193Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6009157Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:33.6010034Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.5225609Z Ignoring colorama: markers 'sys_platform == "win32"' don't match your environment
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.5590681Z Collecting attrs==26.1.0 (from -r requirements-dev.txt (line 3))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.5922236Z   Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.6453368Z Collecting bandit==1.9.4 (from -r requirements-dev.txt (line 9))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.6530854Z   Downloading bandit-1.9.4-py3-none-any.whl (134 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.6716699Z Collecting iniconfig==2.3.1 (from -r requirements-dev.txt (line 19))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.6787846Z   Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.6975287Z Collecting jsonschema==4.26.0 (from -r requirements-dev.txt (line 23))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7048747Z   Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7188795Z Collecting jsonschema-specifications==2025.9.1 (from -r requirements-dev.txt (line 27))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7256517Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7413237Z Collecting markdown-it-py==4.3.0 (from -r requirements-dev.txt (line 31))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7482335Z   Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7740055Z Collecting mdurl==0.1.2 (from -r requirements-dev.txt (line 35))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.7809703Z   Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.8722078Z Collecting packaging==26.3 (from -r requirements-dev.txt (line 39))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.8812596Z   Downloading packaging-26.3-py3-none-any.whl (129 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.8951404Z Collecting pluggy==1.7.0 (from -r requirements-dev.txt (line 43))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.9019695Z   Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.9176610Z Collecting pygments==2.21.0 (from -r requirements-dev.txt (line 47))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.9254482Z   Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.9472987Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 57.2 MB/s  0:00:00
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.9702703Z Collecting pytest==9.2.0 (from -r requirements-dev.txt (line 53))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:34.9773708Z   Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.0239270Z Collecting pyyaml==6.0.3 (from -r requirements-dev.txt (line 57))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.0313761Z   Downloading pyyaml-6.0.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (806 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.0430382Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 806.6/806.6 kB 55.7 MB/s  0:00:00
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.0762455Z Collecting referencing==0.37.0 (from -r requirements-dev.txt (line 134))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.0831418Z   Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.1250045Z Collecting rich==15.0.0 (from -r requirements-dev.txt (line 140))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.1327636Z   Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.3146984Z Collecting rpds-py==2026.9.1 (from -r requirements-dev.txt (line 144))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.3219851Z   Downloading rpds_py-2026.9.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (375 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.3548679Z Collecting stevedore==5.10.0 (from -r requirements-dev.txt (line 276))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.3617508Z   Downloading stevedore-5.10.0-py3-none-any.whl (56 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.3769964Z Collecting typing-extensions==4.16.0 (from -r requirements-dev.txt (line 280))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.3852753Z   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.4002313Z Collecting waitress==3.0.2 (from -r requirements-dev.txt (line 284))
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.4073933Z   Downloading waitress-3.0.2-py3-none-any.whl (56 kB)
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:35.4589012Z Installing collected packages: waitress, typing-extensions, stevedore, rpds-py, rich, referencing, pyyaml, pytest, pygments, pluggy, packaging, mdurl, markdown-it-py, jsonschema-specifications, jsonschema, iniconfig, bandit, attrs
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.0742393Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.0757197Z Successfully installed attrs-26.1.0 bandit-1.9.4 iniconfig-2.3.1 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 markdown-it-py-4.3.0 mdurl-0.1.2 packaging-26.3 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 pyyaml-6.0.3 referencing-0.37.0 rich-15.0.0 rpds-py-2026.9.1 stevedore-5.10.0 typing-extensions-4.16.0 waitress-3.0.2
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1481285Z ##[group]Run python scripts/install_scanners.py "$TOOL"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1481649Z ^[[36;1mpython scripts/install_scanners.py "$TOOL"^[[0m
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1515301Z shell: /usr/bin/bash -e {0}
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1515509Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1515670Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1515834Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1516054Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1516394Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1516724Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1517019Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1517312Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1517622Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:37.1517896Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.7542645Z installed trivy 0.76.2 (linux-amd64), sha256 verified
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9005988Z ##[group]Run python -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9006586Z ^[[36;1mpython -P scripts/run_gate.py run --stage "$STAGE" --sarif-dir out/sarif --github-summary^[[0m
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9040707Z shell: /usr/bin/bash -e {0}
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9040930Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9041089Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9041247Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9041482Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9041831Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9042165Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9042465Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9042759Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9043242Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:38.9043554Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8118528Z Security gate. Target: .
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8119356Z Policy: fail on CRITICAL, HIGH, UNKNOWN, fixed or not. Only a dated entry in security/exceptions.toml can accept one.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8119705Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8119883Z stage  status  tool          fail build  reported only  excepted  path-excluded
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8120251Z -----  ------  ------------  ----------  -------------  --------  -------------
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8120581Z sca    FAIL    trivy 0.76.2  2           0              0         2
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8120762Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8120838Z Verdict: FAIL
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8120937Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8121224Z [sca] scanned: fixtures/insecure/requirements.txt (findings excluded by policy), requirements-dev.txt, requirements.txt
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8121579Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8121662Z Findings: fails the build: 2
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8122279Z   [sca] CVE-2024-49768  CRITICAL  requirements.txt: waitress 2.1.2 (fixed in 3.0.1)  waitress: python-waitress: request processing race condition in HTTP pipelining with invalid first request
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8123573Z   [sca] CVE-2024-49769  HIGH  requirements.txt: waitress 2.1.2 (fixed in 3.0.1)  waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8123982Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8124094Z Findings: reported only (below threshold): 0
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8124247Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8124342Z Findings: accepted by exception: 0
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8124480Z 
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8124599Z Findings dropped by path exclusion (fixtures/insecure): 2
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:44.8277912Z ##[error]Process completed with exit code 1.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0979419Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0979746Z with:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0979913Z   name: sarif-sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0980085Z   path: out/sarif/
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0980275Z   if-no-files-found: warn
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0980462Z   compression-level: 6
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0980640Z   overwrite: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0980817Z   include-hidden-files: false
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0981009Z   archive: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0981169Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0981315Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0981466Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0981681Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0982012Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0982333Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0982624Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0983248Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0983558Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.0983812Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.2146530Z With the provided path, there will be 1 file uploaded
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.2147681Z Artifact name is valid!
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.2148001Z Root directory input is valid!
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.4230296Z Uploading artifact: sarif-sca.zip
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.4269883Z Beginning upload of artifact content to blob storage
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.5435058Z Uploaded bytes 723
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.5615756Z Finished uploading artifact content to blob storage!
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.5616767Z SHA256 digest of uploaded artifact is 79922d38ad289e629f060783751e1732c94e0c4a17276be90e4e0d1967a9eb05
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.5617404Z Finalizing artifact upload
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.9333963Z Artifact sarif-sca successfully finalized. Artifact ID 17941833542
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.9334804Z Artifact sarif-sca has been successfully uploaded! Final size is 723 bytes. Artifact ID is 17941833542
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:45.9335709Z Artifact download URL: https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/artifacts/17941833542
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0136482Z ##[group]Run github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0136869Z with:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0137042Z   sarif_file: out/sarif
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0137314Z   checkout_path: /home/runner/work/secure-pipeline/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0139319Z   token: ***
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0139521Z   matrix: {
+gate / sca	UNKNOWN STEP	  "stage": "sca",
+gate / sca	UNKNOWN STEP	  "tool": "trivy"
+gate / sca	UNKNOWN STEP	}
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0139780Z   wait-for-processing: true
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0139985Z env:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0140135Z   STAGE: sca
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0140290Z   TOOL: trivy
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0140504Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0140849Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0141186Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0141489Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0141813Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0142119Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.0142516Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.2561028Z Job run UUID is d25e9288-b51d-48ce-9c3f-4c5a75a5f127.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.9071611Z Post-processing sarif files: ["/home/runner/work/secure-pipeline/secure-pipeline/out/sarif/sca.sarif"]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.9074903Z Validating /home/runner/work/secure-pipeline/secure-pipeline/out/sarif/sca.sarif
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.9189968Z Adding fingerprints to SARIF file. See https://docs.github.com/en/code-security/reference/code-scanning/sarif-support-for-code-scanning#data-for-preventing-duplicated-alerts for more information.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.9238684Z ##[group]Uploading code scanning results
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:46.9392530Z Uploading results
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:47.3379822Z Successfully uploaded results
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:47.3380531Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:47.3384612Z ##[group]Waiting for processing to finish
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:52.5753116Z Analysis upload status is complete.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:52.5753801Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:52.8110578Z Post job cleanup.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.0488754Z ##[group]Uploading combined SARIF debug artifact
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.0490086Z ##[endgroup]
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.0915477Z Post job cleanup.
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1646703Z [command]/usr/bin/git version
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1690441Z git version 2.56.1
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1717738Z Temporarily overriding HOME='/home/runner/work/_temp/2de0a36b-2227-4f6d-b8e2-3f86339cfac4' before making global git config changes
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1718796Z Adding repository directory to the temporary git global config as a safe directory
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1721691Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secure-pipeline/secure-pipeline
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1752732Z Removing SSH command configuration
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1758233Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.1789181Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2058622Z Removing HTTP extra header
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2065174Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2104111Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2395047Z Removing includeIf entries pointing to credentials config files
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2399271Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2437941Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gate / sca	UNKNOWN STEP	2026-12-26T23:27:53.2998670Z Cleaning up orphan processes
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8771936Z Current runner version: '2.338.2'
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8799272Z ##[group]Runner Image Provisioner
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8800131Z Hosted Compute Agent
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8800693Z Version: 20261207.648
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8801445Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8802207Z Build Date: 2026-12-07T12:11:09Z
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8802928Z Worker ID: {6678717e-5b10-4180-b9f1-74421e847c76}
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8803644Z Region: us-east-1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8804444Z Cloud: AWS
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8804992Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8806866Z ##[group]Operating System
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8807493Z Ubuntu
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8807983Z 26.04.1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8808504Z LTS
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8808994Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8809625Z ##[group]Runner Image
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8810228Z Image: ubuntu-26.04
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8810777Z Version: 20261214.36.1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8812016Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8813585Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8814797Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8816024Z ##[group]GITHUB_TOKEN Permissions
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8818393Z Contents: read
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8819033Z Metadata: read
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8819592Z SecurityEvents: write
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8820154Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8822396Z Secret source: Actions
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8823374Z Cache mode: write
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.8824653Z Prepare workflow directory
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.9122927Z Prepare all required actions
+gate / image	UNKNOWN STEP	2026-12-26T23:27:42.9160010Z Getting action download info
+gate / image	UNKNOWN STEP	2026-12-26T23:27:43.1561401Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:43.8348565Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:43.9741143Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.1114797Z Download action repository 'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066' (SHA:33d7b85da1a04171e211befe2c739303b9a4c066)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.3999305Z Complete job name: gate / image
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4613664Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4614574Z with:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4614855Z   persist-credentials: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4615156Z   repository: Zacharon/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4617260Z   token: ***
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4617534Z   ssh-strict: true
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4617800Z   ssh-user: git
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4618053Z   clean: true
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4618312Z   sparse-checkout-cone-mode: true
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4618674Z   fetch-depth: 1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4618940Z   fetch-tags: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4619280Z   show-progress: true
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4619538Z   lfs: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4619769Z   submodules: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4620048Z   set-safe-directory: true
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4620352Z   allow-unsafe-pr-checkout: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4620742Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4621010Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.4621480Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5414899Z Syncing repository: Zacharon/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5416910Z ##[group]Getting Git version info
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5417938Z Working directory is '/home/runner/work/secure-pipeline/secure-pipeline'
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5418873Z [command]/usr/bin/git version
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5419298Z git version 2.56.1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5420726Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5438520Z Temporarily overriding HOME='/home/runner/work/_temp/aa38ee3a-d40e-4fe1-97bb-d993d2e92a22' before making global git config changes
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5439912Z Adding repository directory to the temporary git global config as a safe directory
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5441428Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secure-pipeline/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5547435Z Deleting the contents of '/home/runner/work/secure-pipeline/secure-pipeline'
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5549615Z ##[group]Determining repository object format
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5550318Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5551066Z ##[group]Initializing the repository
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5553490Z [command]/usr/bin/git init /home/runner/work/secure-pipeline/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5941098Z hint: Using 'master' as the name for the initial branch. This default branch name
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5941722Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5942351Z hint: to use in all of your new repositories, which will suppress this warning,
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5942730Z hint: call:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5942975Z hint:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5943390Z hint: 	git config --global init.defaultBranch <name>
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5943788Z hint:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5944339Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5944952Z hint: 'development'. The just-created branch can be renamed via this command:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5945337Z hint:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5945609Z hint: 	git branch -m <name>
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5945884Z hint:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5946248Z hint: Disable this message with "git config set advice.defaultBranchName false"
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5966646Z Initialized empty Git repository in /home/runner/work/secure-pipeline/secure-pipeline/.git/
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.5976164Z [command]/usr/bin/git remote add origin https://github.com/Zacharon/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6045683Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6046363Z ##[group]Disabling automatic garbage collection
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6046921Z [command]/usr/bin/git config --local gc.auto 0
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6065736Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6066427Z ##[group]Setting up auth
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6067108Z Removing SSH command configuration
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6074901Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.6093714Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7383529Z Removing HTTP extra header
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7388659Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7420274Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7599043Z Removing includeIf entries pointing to credentials config files
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7602740Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7626580Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7805073Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7833777Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path /home/runner/work/_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7855993Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7881485Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7903739Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7925382Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7925885Z ##[group]Fetching the repository
+gate / image	UNKNOWN STEP	2026-12-26T23:27:44.7931456Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +05bf64455ffc0886c6e09c01a0e044718baa6a20:refs/remotes/pull/2/merge
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0692433Z From https://github.com/Zacharon/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0693222Z  * [new ref]         05bf64455ffc0886c6e09c01a0e044718baa6a20 -> pull/2/merge
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0695862Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0696449Z ##[group]Determining the checkout info
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0696993Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0700758Z [command]/usr/bin/git sparse-checkout disable
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0751511Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0772176Z ##[group]Checking out the ref
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0775097Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/2/merge
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0868672Z Note: switching to 'refs/remotes/pull/2/merge'.
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0869042Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0869329Z You are in 'detached HEAD' state. You can look around, make experimental
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0870017Z changes and commit them, and you can discard any commits you make in this
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0870554Z state without impacting any branches by switching back to a branch.
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0870802Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0871020Z If you want to create a new branch to retain commits you create, you may
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0871514Z do so (now or later) by using -c with the switch command. Example:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0871771Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0871912Z   git switch -c <new-branch-name>
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0872165Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0872292Z Or undo this operation with:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0872486Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0872687Z   git switch -
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0872831Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0873061Z Turn off this advice by setting config variable advice.detachedHead to false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0873330Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0873693Z HEAD is now at 05bf644 Merge b7ac20dda9a8225b16199941afaa21c74f596ca8 into 5c13aa88fe191fd84ad3e990ee83d56137d4ef98
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0881175Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0922467Z [command]/usr/bin/git log -1 --format=%H
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0939536Z 05bf64455ffc0886c6e09c01a0e044718baa6a20
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0945094Z ##[group]Removing auth
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0945425Z Removing SSH command configuration
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0948365Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.0970880Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1159870Z Removing HTTP extra header
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1162449Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1184532Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1358088Z Removing includeIf entries pointing to credentials config files
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1360252Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1376671Z includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1377464Z includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1378101Z includeif.gitdir:/github/workspace/.git.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1378669Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1382561Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1397933Z /home/runner/work/_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1405786Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-365121ee\-5cb0\-4c06\-8f49\-b61ee4dd792b\.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1429601Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1444631Z /home/runner/work/_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1485224Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/secure-pipeline/secure-pipeline/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-365121ee\-5cb0\-4c06\-8f49\-b61ee4dd792b\.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1508524Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1523507Z /github/runner_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1529431Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-365121ee\-5cb0\-4c06\-8f49\-b61ee4dd792b\.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1557170Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1573427Z /github/runner_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1579550Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-365121ee\-5cb0\-4c06\-8f49\-b61ee4dd792b\.config
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1602107Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1776733Z Removing credentials config '/home/runner/work/_temp/git-credentials-365121ee-5cb0-4c06-8f49-b61ee4dd792b.config'
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1782645Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1972585Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1972968Z with:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1973220Z   python-version: 3.11
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1973498Z   check-latest: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1975672Z   token: ***
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1976020Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1976404Z   update-environment: true
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1976691Z   allow-prereleases: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1976974Z   freethreaded: false
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1977229Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1977479Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.1977780Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.2852176Z ##[group]Installed versions
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.5616860Z Successfully set up CPython (3.11.18)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.5618089Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.5736517Z ##[group]Run python -P -m pip install --require-hashes --no-deps -r requirements-dev.txt
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.5737459Z ^[[36;1mpython -P -m pip install --require-hashes --no-deps -r requirements-dev.txt^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8953694Z shell: /usr/bin/bash -e {0}
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8954272Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8954667Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8955032Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8955515Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8955935Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8956309Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8956688Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8957079Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:27:45.8957414Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.7849054Z Ignoring colorama: markers 'sys_platform == "win32"' don't match your environment
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8065067Z Collecting attrs==26.1.0 (from -r requirements-dev.txt (line 3))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8247989Z   Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8410358Z Collecting bandit==1.9.4 (from -r requirements-dev.txt (line 9))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8440478Z   Downloading bandit-1.9.4-py3-none-any.whl (134 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8572514Z Collecting iniconfig==2.3.1 (from -r requirements-dev.txt (line 19))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8601887Z   Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8730884Z Collecting jsonschema==4.26.0 (from -r requirements-dev.txt (line 23))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8761560Z   Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8860586Z Collecting jsonschema-specifications==2025.9.1 (from -r requirements-dev.txt (line 27))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8889738Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.8983659Z Collecting markdown-it-py==4.3.0 (from -r requirements-dev.txt (line 31))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9009653Z   Downloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9205499Z Collecting mdurl==0.1.2 (from -r requirements-dev.txt (line 35))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9239880Z   Downloading mdurl-0.1.2-py3-none-any.whl (10.0 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9330659Z Collecting packaging==26.3 (from -r requirements-dev.txt (line 39))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9360896Z   Downloading packaging-26.3-py3-none-any.whl (129 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9457342Z Collecting pluggy==1.7.0 (from -r requirements-dev.txt (line 43))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9484140Z   Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9585820Z Collecting pygments==2.21.0 (from -r requirements-dev.txt (line 47))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9612601Z   Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9807360Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 90.8 MB/s  0:00:00
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9962756Z Collecting pytest==9.2.0 (from -r requirements-dev.txt (line 53))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:49.9991029Z   Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0273072Z Collecting pyyaml==6.0.3 (from -r requirements-dev.txt (line 57))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0301871Z   Downloading pyyaml-6.0.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (806 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0377151Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 806.6/806.6 kB 116.2 MB/s  0:00:00
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0486851Z Collecting referencing==0.37.0 (from -r requirements-dev.txt (line 134))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0518765Z   Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0674760Z Collecting rich==15.0.0 (from -r requirements-dev.txt (line 140))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.0718068Z   Downloading rich-15.0.0-py3-none-any.whl (310 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2214366Z Collecting rpds-py==2026.9.1 (from -r requirements-dev.txt (line 144))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2248211Z   Downloading rpds_py-2026.9.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (375 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2380517Z Collecting stevedore==5.10.0 (from -r requirements-dev.txt (line 276))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2410843Z   Downloading stevedore-5.10.0-py3-none-any.whl (56 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2539402Z Collecting typing-extensions==4.16.0 (from -r requirements-dev.txt (line 280))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2575220Z   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2669401Z Collecting waitress==3.0.2 (from -r requirements-dev.txt (line 284))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.2710041Z   Downloading waitress-3.0.2-py3-none-any.whl (56 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:50.5306972Z Installing collected packages: waitress, typing-extensions, stevedore, rpds-py, rich, referencing, pyyaml, pytest, pygments, pluggy, packaging, mdurl, markdown-it-py, jsonschema-specifications, jsonschema, iniconfig, bandit, attrs
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.5755752Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.5767041Z Successfully installed attrs-26.1.0 bandit-1.9.4 iniconfig-2.3.1 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 markdown-it-py-4.3.0 mdurl-0.1.2 packaging-26.3 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 pyyaml-6.0.3 referencing-0.37.0 rich-15.0.0 rpds-py-2026.9.1 stevedore-5.10.0 typing-extensions-4.16.0 waitress-3.0.2
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6458225Z ##[group]Run python scripts/install_scanners.py trivy
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6458614Z ^[[36;1mpython scripts/install_scanners.py trivy^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6487863Z shell: /usr/bin/bash -e {0}
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6488210Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6488437Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6488794Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6489170Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6489527Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6489894Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6490228Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6490608Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:27:51.6490911Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.1867154Z installed trivy 0.76.2 (linux-amd64), sha256 verified
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2002514Z ##[group]Run docker build --pull --tag "$IMAGE" .
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2002868Z ^[[36;1mdocker build --pull --tag "$IMAGE" .^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2030434Z shell: /usr/bin/bash -e {0}
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2030814Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2031052Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2031372Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2031789Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2032174Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2032531Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2032873Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2033265Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:27:53.2033586Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5996606Z #0 building with "default" instance using docker driver
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5996885Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5997508Z #1 [internal] load build definition from Dockerfile
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5997905Z #1 transferring dockerfile: 1.45kB done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5998183Z #1 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5998371Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5998542Z #2 [auth] library/python:pull token for registry-1.docker.io
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5998932Z #2 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5999047Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.5999592Z #3 [internal] load metadata for docker.io/library/python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.7520681Z #3 DONE 0.3s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8830763Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8832659Z #4 [internal] load .dockerignore
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8834315Z #4 transferring context: 157B done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8834962Z #4 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8836106Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8836349Z #5 [internal] load build context
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8836838Z #5 transferring context: 2.24kB done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8838131Z #5 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8838365Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8839071Z #6 [1/7] FROM docker.io/library/python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8840955Z #6 resolve docker.io/library/python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1 done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8842135Z #6 sha256:eb077a2a73084024be1e006a43615aa3088ed9f4be5c9f07c8c82e78f4702cb9 252B / 252B 0.0s done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:55.8843279Z #6 sha256:3331eff5fe3d769b239af2a40ed2aa245d2efa90bb3ed942ed29029ca68ad1f7 411.98kB / 411.98kB 0.1s done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.1300680Z #6 extracting sha256:3331eff5fe3d769b239af2a40ed2aa245d2efa90bb3ed942ed29029ca68ad1f7 0.1s done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.1301764Z #6 sha256:ffce9e6de4b9b2db20249d465ac3e18042e2a1a786147a810b3c8900f45b6f55 16.14MB / 16.14MB 0.2s done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.1302592Z #6 extracting sha256:ffce9e6de4b9b2db20249d465ac3e18042e2a1a786147a810b3c8900f45b6f55
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.1996441Z #6 extracting sha256:ffce9e6de4b9b2db20249d465ac3e18042e2a1a786147a810b3c8900f45b6f55 0.2s done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.1997218Z #6 DONE 0.4s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.3545503Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.3546487Z #6 [1/7] FROM docker.io/library/python:3.11.18-alpine3.24@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.3547372Z #6 extracting sha256:eb077a2a73084024be1e006a43615aa3088ed9f4be5c9f07c8c82e78f4702cb9 done
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.3547779Z #6 DONE 0.4s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.3547909Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:56.3548035Z #7 [2/7] RUN apk upgrade --no-cache
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.1248856Z #7 0.921 Preupgrading:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.1249451Z #7 0.921 (1/2) Upgrading libapk (3.0.9-r0 -> 3.0.15-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.3153554Z #7 0.933 (2/2) Upgrading apk-tools (3.0.9-r0 -> 3.0.15-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.3154649Z #7 0.936 Executing busybox-1.37.0-r31.trigger
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.3154984Z #7 0.961 Continuing with the main upgrade transaction:
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.4183360Z #7 1.214 ( 1/10) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.10-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5647710Z #7 1.240 ( 2/10) Upgrading libffi (3.5.2-r1 -> 3.8.3-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5648181Z #7 1.242 ( 3/10) Upgrading xz-libs (5.8.4-r0 -> 5.8.5-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5648693Z #7 1.246 ( 4/10) Upgrading libssl3 (3.5.9-r0 -> 3.5.10-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5649029Z #7 1.283 ( 5/10) Upgrading krb5-libs (1.22.2-r1 -> 1.22.5-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5649409Z #7 1.297 ( 6/10) Upgrading sqlite-libs (3.53.4-r0 -> 3.54.1-r1)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5649742Z #7 1.308 ( 7/10) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5650051Z #7 1.312 ( 8/10) Upgrading busybox (1.37.0-r31 -> 1.37.0-r35)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.5650382Z #7 1.361   Executing busybox-1.37.0-r35.post-upgrade
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.7499620Z #7 1.372 ( 9/10) Upgrading ssl_client (1.37.0-r31 -> 1.37.0-r35)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.7500208Z #7 1.374 (10/10) Upgrading busybox-binsh (1.37.0-r31 -> 1.37.0-r35)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.7500604Z #7 1.378 Executing busybox-1.37.0-r35.trigger
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.7501133Z #7 1.380 Executing ca-certificates-20261020-r0.trigger
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.7503121Z #7 1.395 OK: 13.5 MiB in 38 packages
+gate / image	UNKNOWN STEP	2026-12-26T23:27:57.9925691Z #7 DONE 1.8s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1602627Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1603746Z #8 [3/7] WORKDIR /srv
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1604303Z #8 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1604478Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1604648Z #9 [4/7] COPY requirements.txt ./
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1604955Z #9 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1605086Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:27:58.1605446Z #10 [5/7] RUN python -m pip install --require-hashes --no-deps -r requirements.txt     && python -m pip uninstall --yes setuptools wheel pip
+gate / image	UNKNOWN STEP	2026-12-26T23:27:59.3013339Z #10 1.292 Collecting waitress==2.1.2 (from -r requirements.txt (line 3))
+gate / image	UNKNOWN STEP	2026-12-26T23:27:59.5135466Z #10 1.314   Downloading waitress-2.1.2-py3-none-any.whl (57 kB)
+gate / image	UNKNOWN STEP	2026-12-26T23:27:59.5136718Z #10 1.318      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 57.7/57.7 kB 25.5 MB/s eta 0:00:00
+gate / image	UNKNOWN STEP	2026-12-26T23:27:59.5137138Z #10 1.323 Installing collected packages: waitress
+gate / image	UNKNOWN STEP	2026-12-26T23:27:59.5137548Z #10 1.353 Successfully installed waitress-2.1.2
+gate / image	UNKNOWN STEP	2026-12-26T23:27:59.5138411Z #10 1.353 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.5778534Z #10 2.568 Found existing installation: setuptools 79.0.1
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7101818Z #10 2.587 Uninstalling setuptools-79.0.1:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7102627Z #10 2.622   Successfully uninstalled setuptools-79.0.1
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7103095Z #10 2.629 Found existing installation: wheel 0.46.3
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7103557Z #10 2.631 Uninstalling wheel-0.46.3:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7104130Z #10 2.634   Successfully uninstalled wheel-0.46.3
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7104990Z #10 2.637 Found existing installation: pip 24.0
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7105446Z #10 2.660 Uninstalling pip-24.0:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.7105824Z #10 2.700   Successfully uninstalled pip-24.0
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8979005Z #10 2.707 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8980286Z #10 DONE 2.8s
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8980770Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8981291Z #11 [6/7] COPY app/ ./app/
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8981592Z #11 DONE 0.0s
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8981732Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8982028Z #12 [7/7] RUN addgroup -S -g 10001 app     && adduser -S -u 10001 -G app -H -s /sbin/nologin app
+gate / image	UNKNOWN STEP	2026-12-26T23:28:00.8982487Z #12 DONE 0.1s
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.0506047Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.0506993Z #13 exporting to image
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.0507813Z #13 exporting layers
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.2895758Z #13 exporting layers 0.4s done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3939664Z #13 exporting manifest sha256:16a56bea622586503dc1c4353a77b990f6d99660acf5e9442869b1eb8c6a6e36 done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3940838Z #13 exporting config sha256:a7545769a5dbaf861b8c57d96b7036ef85a46ad64c44e43fc53013288eed78c5 done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3941479Z #13 exporting attestation manifest sha256:695a6659f7ec3cb71a4bb69530efedce995d946608021e80d5c04ec56108402c done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3942099Z #13 exporting manifest list sha256:854245d728b7ffc6980799933012bb2214a98bf1199d8ca0878b581d57722024 done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3942758Z #13 naming to docker.io/library/secure-pipeline-demo:ci done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3943255Z #13 unpacking to docker.io/library/secure-pipeline-demo:ci 0.1s done
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.3943638Z #13 DONE 0.5s
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4371079Z ##[group]Run uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4371658Z ^[[36;1muid="$(docker run --rm --entrypoint id "$IMAGE" -u)"^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4372108Z ^[[36;1mecho "container uid: $uid"^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4372523Z ^[[36;1mtest "$uid" != "0"^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4372984Z ^[[36;1mdocker run --detach --rm --name demo --publish 127.0.0.1:8080:8080 "$IMAGE"^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4373439Z ^[[36;1mok=0^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4373780Z ^[[36;1mfor attempt in 1 2 3 4 5 6 7 8 9 10; do^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4374813Z ^[[36;1m  if curl --fail --silent --show-error http://127.0.0.1:8080/healthz; then^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4375226Z ^[[36;1m    ok=1^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4375549Z ^[[36;1m    break^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4375817Z ^[[36;1m  fi^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4376182Z ^[[36;1m  echo "attempt $attempt: not answering yet"^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4376569Z ^[[36;1m  sleep 1^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4376845Z ^[[36;1mdone^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4377313Z ^[[36;1mdocker stop demo^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4377600Z ^[[36;1mtest "$ok" = "1"^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4418303Z shell: /usr/bin/bash -e {0}
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4418844Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4419193Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4419695Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4420263Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4420802Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4421323Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4421806Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4422335Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.4422783Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.8205428Z container uid: 10001
+gate / image	UNKNOWN STEP	2026-12-26T23:28:01.8491418Z dd5b7af75a9e75bdd0e9956c9cc4e38c1abb14f3d0f8174c84c47a7d36bd4ece
+gate / image	UNKNOWN STEP	2026-12-26T23:28:02.0014691Z curl: (56) Recv failure: Connection reset by peer
+gate / image	UNKNOWN STEP	2026-12-26T23:28:02.0023357Z attempt 1: not answering yet
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1210727Z {"status": "ok"}demo
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1262756Z ##[group]Run python -P scripts/run_gate.py sbom --image "$IMAGE" --output out/sbom.cdx.json
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1263446Z ^[[36;1mpython -P scripts/run_gate.py sbom --image "$IMAGE" --output out/sbom.cdx.json^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1293491Z shell: /usr/bin/bash -e {0}
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1293770Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1294254Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1294589Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1295003Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1295388Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1295778Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1296144Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1296514Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:28:13.1296820Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0404265Z CycloneDX SBOM for secure-pipeline-demo:ci written to out/sbom.cdx.json (trivy 0.76.2)
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0613614Z ##[group]Run python -P scripts/run_gate.py run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0614428Z ^[[36;1mpython -P scripts/run_gate.py run --stage image --image "$IMAGE" --sarif-dir out/sarif --github-summary^[[0m
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0642864Z shell: /usr/bin/bash -e {0}
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0643152Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0643459Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0643770Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0644325Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0644709Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0645058Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0645406Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0645752Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:28:14.0646185Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7685436Z Security gate. Target: .
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7686212Z Policy: fail on CRITICAL, HIGH, UNKNOWN, fixed or not. Only a dated entry in security/exceptions.toml can accept one.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7686818Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7687053Z stage  status  tool          fail build  reported only  excepted  path-excluded
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7687467Z -----  ------  ------------  ----------  -------------  --------  -------------
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7687883Z image  FAIL    trivy 0.76.2  2           0              0         0
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7688095Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7688206Z Verdict: FAIL
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7688348Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7688490Z [image] scanned: secure-pipeline-demo:ci (alpine 3.24.4), Python
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7688792Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7688894Z Findings: fails the build: 2
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7689478Z   [image] CVE-2024-49768  CRITICAL  Python: waitress 2.1.2 (fixed in 3.0.1)  waitress: python-waitress: request processing race condition in HTTP pipelining with invalid first request
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7690408Z   [image] CVE-2024-49769  HIGH  Python: waitress 2.1.2 (fixed in 3.0.1)  waitress: Waitress has a denial of service leading to high CPU usage/resource exhaustion
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7690796Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7690930Z Findings: reported only (below threshold): 0
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7691093Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7691208Z Findings: accepted by exception: 0
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7691444Z 
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7691578Z Findings dropped by path exclusion (fixtures/insecure): 0
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.7889681Z ##[error]Process completed with exit code 1.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8580568Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8581046Z with:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8581358Z   name: image-sbom-and-sarif
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8581701Z   path: out/
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8582042Z   if-no-files-found: warn
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8582370Z   compression-level: 6
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8582669Z   overwrite: false
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8582995Z   include-hidden-files: false
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8583481Z   archive: true
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8583736Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8584314Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8584772Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8585256Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8585796Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8586234Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8586813Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8587631Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.8588041Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.9757564Z With the provided path, there will be 2 files uploaded
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.9759832Z Artifact name is valid!
+gate / image	UNKNOWN STEP	2026-12-26T23:28:18.9760336Z Root directory input is valid!
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.1578907Z Uploading artifact: image-sbom-and-sarif.zip
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.1607340Z Beginning upload of artifact content to blob storage
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.2145220Z Uploaded bytes 6636
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.2281657Z Finished uploading artifact content to blob storage!
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.2282610Z SHA256 digest of uploaded artifact is 25dbbaf0e8a4b1bdcad95a1d03f8d3526bb23fd354d17335efd159132ace34ce
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.2283280Z Finalizing artifact upload
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6026441Z Artifact image-sbom-and-sarif successfully finalized. Artifact ID 17942321000
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6027448Z Artifact image-sbom-and-sarif has been successfully uploaded! Final size is 6636 bytes. Artifact ID is 17942321000
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6029560Z Artifact download URL: https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825/artifacts/17942321000
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6696641Z ##[group]Run github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6697114Z with:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6697330Z   sarif_file: out/sarif
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6697696Z   checkout_path: /home/runner/work/secure-pipeline/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6699763Z   token: ***
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6700270Z   matrix: null
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6700506Z   wait-for-processing: true
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6700748Z env:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6700980Z   IMAGE: secure-pipeline-demo:ci
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6701309Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6701725Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6702099Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6702469Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6702904Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6703362Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.6703674Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:19.9110542Z Job run UUID is cedb115d-9b77-4f13-b5b3-becb0cb2da77.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:20.4883481Z Post-processing sarif files: ["/home/runner/work/secure-pipeline/secure-pipeline/out/sarif/image.sarif"]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:20.4887015Z Validating /home/runner/work/secure-pipeline/secure-pipeline/out/sarif/image.sarif
+gate / image	UNKNOWN STEP	2026-12-26T23:28:20.4990908Z Adding fingerprints to SARIF file. See https://docs.github.com/en/code-security/reference/code-scanning/sarif-support-for-code-scanning#data-for-preventing-duplicated-alerts for more information.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:20.5047853Z ##[group]Uploading code scanning results
+gate / image	UNKNOWN STEP	2026-12-26T23:28:20.5179061Z Uploading results
+gate / image	UNKNOWN STEP	2026-12-26T23:28:21.1193621Z Successfully uploaded results
+gate / image	UNKNOWN STEP	2026-12-26T23:28:21.1194740Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:21.1198059Z ##[group]Waiting for processing to finish
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.2935538Z Analysis upload status is complete.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.2936392Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.5159985Z Post job cleanup.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.7380618Z ##[group]Uploading combined SARIF debug artifact
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.7381982Z ##[endgroup]
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.7502732Z Post job cleanup.
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8173677Z [command]/usr/bin/git version
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8213205Z git version 2.56.1
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8237757Z Temporarily overriding HOME='/home/runner/work/_temp/94a04859-1e07-42d5-8ebc-351e4582a7e2' before making global git config changes
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8238688Z Adding repository directory to the temporary git global config as a safe directory
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8242148Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/secure-pipeline/secure-pipeline
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8267801Z Removing SSH command configuration
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8272399Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8298214Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8508668Z Removing HTTP extra header
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8525193Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8555424Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8772143Z Removing includeIf entries pointing to credentials config files
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8779321Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.8811354Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gate / image	UNKNOWN STEP	2026-12-26T23:28:26.9115289Z Cleaning up orphan processes
