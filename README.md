@@ -21,14 +21,19 @@ the built image, and GitHub answered the merge command with:
 > policy prohibits the merge.
 
 The rule has no bypass, not even for the owner. The pull request was made for
-this test. The refused command, the checks, the logs and the rule as GitHub
-stores it are in [`evidence/merge-block/`](evidence/merge-block/).
+this test and closed without merging. The next one,
+[#3](https://github.com/Zacharon/secure-pipeline/pull/3), had all nine checks green and
+merged under the same rule. The refused command, the checks, the logs and the
+rule as GitHub stores it are in [`evidence/merge-block/`](evidence/merge-block/).
 
 **Has run on GitHub**
 
-- **By itself, on pull requests.** The first was
+- **By itself, on pull requests and on pushes to `main`.** The first of each were
   [run 52023592851](https://github.com/Zacharon/secure-pipeline/actions/runs/52023592851)
-  on 2026-12-26. All 9 jobs passed: `gate / policy`, `gate / workflow`,
+  for pull request #1 and
+  [run 52029353138](https://github.com/Zacharon/secure-pipeline/actions/runs/52029353138)
+  for the merge of pull request #3, both on the evening of 2026-12-26.
+- In the first of them all 9 jobs passed: `gate / policy`, `gate / workflow`,
   `gate / secrets`, `gate / sast`, `gate / sca`, `gate / iac`, `gate / image`,
   `negative control` and `tests`. The image was built, ran as uid 10001,
   answered `/healthz` and passed the image scan; the negative control was caught
@@ -49,8 +54,8 @@ stores it are in [`evidence/merge-block/`](evidence/merge-block/).
 
 **Has not happened**
 
-- No push to `main` and no weekly schedule has started a run. The cause is not
-  determined: [trigger investigation](docs/github-trigger-investigation.md).
+- No weekly schedule has started a run. The cause is not determined:
+  [trigger investigation](docs/github-trigger-investigation.md).
 - The second rule, code-owner review for changes to the gate itself, is
   committed and not applied.
 
@@ -313,7 +318,7 @@ blocks many provider-format secrets before the push instead
 
 Docker is not installed on the machine this was built on, so the image has
 never been built or scanned there. It is built and scanned on a GitHub runner.
-In the three runs of the real code listed at the top `gate / image` passed
+In every run of the real code listed at the top `gate / image` passed
 ([log of the first](evidence/github-runs/45018359945/logs/gate-image.txt)), and
 on the vulnerable pull request it failed
 ([log](evidence/merge-block/failed-jobs.log)). Each result is for the
@@ -343,7 +348,7 @@ So the image stage does fail on a real image with fixable HIGH findings, and
 the pinned base image on its own would not pass. The `Dockerfile` has
 steps aimed at exactly those findings: `apk upgrade` for the OS packages, and
 removing `pip`, `setuptools` and `wheel` after the install. The built image
-passed the same stage in those three GitHub runs. A newer advisory can turn it red on
+passed the same stage in those GitHub runs. A newer advisory can turn it red on
 a later day, which is the gate doing its job.
 
 Other hardening in the `Dockerfile`: base image pinned by tag and digest,
@@ -552,7 +557,7 @@ nothing to scan is an error, not a pass.
 
 ## Known limits
 
-- No push to `main` and no schedule has started a run
+- No schedule has started a run
   ([why is not determined](docs/github-trigger-investigation.md)), so the weekly
   scan has never happened on its own.
 - The built image has been scanned only in the GitHub runs listed at the top.
@@ -614,8 +619,8 @@ nothing to scan is an error, not a pass.
 
 ## What I would do next
 
-1. Confirm that a push to `main` and the weekly schedule start the workflow
-   ([steps](docs/github-trigger-investigation.md)). Pull requests do.
+1. Confirm that the weekly schedule starts the workflow
+   ([steps](docs/github-trigger-investigation.md)). Pull requests and pushes do.
 2. Add a second code owner and apply `gate-code-owners.json`, so gate changes get
    a review instead of a recorded bypass.
 3. Compare the live ruleset with the committed file in a scheduled job, once

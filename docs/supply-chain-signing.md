@@ -27,9 +27,9 @@ can start the publish.
 1. **Publishing is public and permanent in part.** Keyless signing writes an
    entry to Sigstore's public transparency log (Rekor) naming this repository,
    workflow and ref. It cannot be removed.
-2. **Switched on, it can start by itself.** Merging into `main` is a push, and
-   each push would publish again. Whether pushes start runs here is recorded in
-   the [trigger investigation](github-trigger-investigation.md).
+2. **Switched on, it starts by itself.** Merging into `main` is a push, and
+   pushes start runs here ([trigger investigation](github-trigger-investigation.md)),
+   so each merge would publish again.
 3. **To publish only when you choose,** switch the workflow on, start it by hand,
    and switch it off again when it has finished (commands below).
 

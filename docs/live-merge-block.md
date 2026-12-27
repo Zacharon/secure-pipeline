@@ -2,7 +2,8 @@
 
 **Status: done on 2026-12-26.** GitHub refused to merge
 [pull request #2](https://github.com/Zacharon/secure-pipeline/pull/2), and the
-[record](../evidence/merge-block/) is kept here. `main.json` stays active.
+[record](../evidence/merge-block/) is kept here. It was closed without merging.
+`main.json` stays active.
 `gate-code-owners.json` (step 6) is not applied. The steps below stay as the way
 to repeat the test.
 

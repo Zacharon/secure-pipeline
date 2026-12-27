@@ -677,7 +677,7 @@ requirements-dev.txt`, and `python scripts/install_scanners.py` (or point
 
 ### What GitHub has run
 
-Checked on 2026-12-26. Every run has the same 9 jobs: `gate / policy`,
+Checked on the evening of 2026-12-26. Every run has the same 9 jobs: `gate / policy`,
 `gate / workflow`, `gate / secrets`, `gate / sast`, `gate / sca`,
 `gate / iac`, `gate / image`, `negative control` and `tests`.
 
@@ -687,6 +687,8 @@ Checked on 2026-12-26. Every run has the same 9 jobs: `gate / policy`,
 | [51274781979](https://github.com/Zacharon/secure-pipeline/actions/runs/51274781979), 2026-12-23 | hand | `4becb81` | all 9 passed, first upload to code scanning |
 | [52023592851](https://github.com/Zacharon/secure-pipeline/actions/runs/52023592851), 2026-12-26 | pull request #1 | `638a45f` | all 9 passed |
 | [52024848825](https://github.com/Zacharon/secure-pipeline/actions/runs/52024848825), 2026-12-26 | pull request #2, the vulnerable pin | `b7ac20d` | `gate / sca`, `gate / image` and `tests` failed, 6 passed ([record](evidence/merge-block/)) |
+| [52029004553](https://github.com/Zacharon/secure-pipeline/actions/runs/52029004553), 2026-12-26 | pull request #3 | `6d51714` | all 9 passed, and it merged under the same rule |
+| [52029353138](https://github.com/Zacharon/secure-pipeline/actions/runs/52029353138), 2026-12-26 | push to `main`, the merge of #3 | `012f5ee` | all 9 passed |
 
 They cover the workflow on a runner, the image build, smoke test and scan, the
 SBOM and SARIF artifacts, the code-scanning upload and the test suite on Ubuntu.
@@ -695,8 +697,8 @@ SBOM and SARIF artifacts, the code-scanning upload and the test suite on Ubuntu.
 stores matches the file apart from fields GitHub adds itself. With it active,
 GitHub refused to merge pull request #2 ([record](evidence/merge-block/)).
 
-No push to `main` and no schedule has started a run; the cause is not
-determined ([trigger investigation](docs/github-trigger-investigation.md)).
+No schedule has started a run; the cause is not determined
+([trigger investigation](docs/github-trigger-investigation.md)).
 
 Not observed on GitHub: `gate-code-owners.json` being accepted and enforced,
 code-owner review blocking a gate change, and a run of `supply-chain.yml`.
